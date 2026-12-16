@@ -13,6 +13,8 @@ Pensado primeiro para o celular.
 | Foto da prótese no botão "Girar em 360°" | `public/images/protese-360.webp` |
 | Visual (cores, tamanhos, layout de celular) | `src/styles.css` |
 | Cena 3D (câmera, luz, modelos) | `src/scene/DentalStageScene.js` |
+| Faixa de tratamentos antes do rodapé | `MARQUEE_ITEMS` em `src/App.jsx` |
+| Brilho que segue o dedo nos cards | classe `glow` no elemento (estilo em `src/styles.css`, bloco "Acabamento de alto padrão") |
 
 ## Modelos 3D (`public/models/`)
 

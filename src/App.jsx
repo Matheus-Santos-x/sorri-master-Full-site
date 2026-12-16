@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -184,6 +184,8 @@ export default function App() {
     measure();
     ScrollTrigger.addEventListener('refresh', measure);
 
+    let introFrame = 0;
+    let introSafety = 0;
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: document.documentElement,
@@ -197,17 +199,40 @@ export default function App() {
         },
       });
 
-      // Entrada suave dos textos de cada capítulo
       if (!reduceMotion) {
+        // Abertura: o título sobe palavra por palavra e o resto aparece saindo do desfoque.
+        // Começa depois do 1º quadro do 3D: preparar a cena trava o navegador por um instante e,
+        // com lagSmoothing(0) (necessário para o Lenis), a animação pularia direto para o fim.
+        // Durante a entrada o relógio do GSAP absorve travadas; depois volta ao normal.
+        const intro = gsap.timeline({
+          paused: true,
+          onComplete: () => gsap.ticker.lagSmoothing(0),
+        });
+        intro
+          .from('.hero-title .word > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', stagger: 0.06 }, 0)
+          .from(
+            '.hero-reveal',
+            { y: 18, opacity: 0, filter: 'blur(8px)', duration: 0.9, ease: 'power3.out', stagger: 0.08, clearProps: 'filter' },
+            0.35
+          );
+        gsap.ticker.lagSmoothing(250, 33);
+        introSafety = setTimeout(() => gsap.ticker.lagSmoothing(0), 3000);   // limite, mesmo em aparelho lento
+        introFrame = requestAnimationFrame(() => {
+          introFrame = requestAnimationFrame(() => intro.play());
+        });
+
+        // Capítulos: cada bloco entra subindo e saindo do desfoque
         gsap.utils.toArray('.chapter-animate').forEach((el) => {
           gsap.fromTo(
             el,
-            { y: 26, opacity: 0 },
+            { y: 34, opacity: 0, filter: 'blur(10px)' },
             {
               y: 0,
               opacity: 1,
-              duration: 0.85,
+              filter: 'blur(0px)',
+              duration: 0.95,
               ease: 'power3.out',
+              clearProps: 'filter',
               scrollTrigger: {
                 trigger: el,
                 start: 'top 88%',
@@ -215,6 +240,22 @@ export default function App() {
               },
             }
           );
+        });
+
+        // Itens das seções sem 3D (valores, passos, perguntas...) entram em sequência
+        gsap.utils.toArray('.reveal-group').forEach((group) => {
+          const items = group.querySelectorAll('.reveal-item');
+          if (!items.length) return;
+          gsap.from(items, {
+            y: 22,
+            opacity: 0,
+            filter: 'blur(8px)',
+            duration: 0.8,
+            ease: 'power3.out',
+            stagger: 0.08,
+            clearProps: 'filter',
+            scrollTrigger: { trigger: group, start: 'top 82%', once: true },
+          });
         });
       }
     });
@@ -240,11 +281,40 @@ export default function App() {
       resizeObserver.disconnect();
       clearTimeout(refreshTimer);
       ScrollTrigger.removeEventListener('refresh', measure);
+      cancelAnimationFrame(introFrame);
+      clearTimeout(introSafety);
       ctx.revert();
       if (tickerFn) gsap.ticker.remove(tickerFn);
       if (lenis) lenis.destroy();
       lenisRef.current = null;
       stage.dispose();
+    };
+  }, []);
+
+  // Brilho que segue o dedo/mouse nos cards (.glow): mais forte e mais claro onde passa
+  useEffect(() => {
+    let active = null;
+    const onMove = (e) => {
+      const card = e.target.closest?.('.glow');
+      if (active && active !== card) active.style.setProperty('--o', 0);
+      active = card;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      card.style.setProperty('--o', 1);
+    };
+    const onLeave = () => {
+      active?.style.setProperty('--o', 0);
+      active = null;
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onLeave, { passive: true });
+    document.addEventListener('pointerleave', onLeave);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onLeave);
+      document.removeEventListener('pointerleave', onLeave);
     };
   }, []);
 
@@ -511,13 +581,15 @@ export default function App() {
                   }`}
                 >
                   <div className={`chapter-card ${idx > 0 ? 'chapter-animate' : ''}`}>
-                    <span className="eyebrow">{ch.eyebrow}</span>
+                    <span className={`eyebrow ${idx === 0 ? 'hero-reveal' : ''}`}>{ch.eyebrow}</span>
                     {idx === 0 ? (
-                      <h1 className="chapter-title hero-title">{ch.title}</h1>
+                      <h1 className="chapter-title hero-title" aria-label={ch.title}>
+                        <SplitWords text={ch.title} />
+                      </h1>
                     ) : (
                       <h2 className="chapter-title">{ch.title}</h2>
                     )}
-                    <p className="chapter-body">
+                    <p className={`chapter-body ${idx === 0 ? 'hero-reveal' : ''}`}>
                       {ch.bodyMobile ? (
                         <>
                           <span className="text-desktop">{ch.body}</span>
@@ -543,6 +615,21 @@ export default function App() {
         ))}
       </main>
 
+      <div className="treatments-marquee" aria-hidden="true">
+        <div className="treatments-marquee-track">
+          {[0, 1].map((copy) => (
+            <Fragment key={copy}>
+              {MARQUEE_ITEMS.map((item) => (
+                <Fragment key={`${copy}-${item}`}>
+                  <span>{item}</span>
+                  <i>✦</i>
+                </Fragment>
+              ))}
+            </Fragment>
+          ))}
+        </div>
+      </div>
+
       <footer className="site-footer">
         <div className="wrap footer-inner">
           <div className="footer-brand">
@@ -566,15 +653,40 @@ export default function App() {
             </a>
           </div>
         </div>
+        <p className="footer-wordmark" aria-hidden="true">
+          {CLINIC.name}
+        </p>
       </footer>
+
+      <div className={`gradual-blur ${hideFloatingCta ? 'is-hidden' : ''}`} aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
     </>
   );
+}
+
+const MARQUEE_ITEMS = ['Implantes', 'Lentes de contato dental', 'Próteses', 'Ortodontia', 'Canal', 'Clareamento', 'Prevenção'];
+
+function SplitWords({ text }) {
+  const words = text.split(' ');
+  return words.map((w, i) => (
+    <Fragment key={`${w}-${i}`}>
+      <span className="word" aria-hidden="true">
+        <span>{w}</span>
+      </span>
+      {i < words.length - 1 ? ' ' : ''}
+    </Fragment>
+  ));
 }
 
 function HeroExtras({ chapter, onExplore }) {
   return (
     <>
-      <div className="cta-row">
+      <div className="cta-row hero-reveal">
         <a
           className="btn btn-primary"
           href={buildWhatsappUrl('Olá! Gostaria de agendar uma avaliação na Sorri Master.')}
@@ -590,7 +702,7 @@ function HeroExtras({ chapter, onExplore }) {
         </button>
       </div>
 
-      <div className="metrics-row">
+      <div className="metrics-row hero-reveal">
         {chapter.metrics.map((m) => (
           <div key={m.label} className="metric-item">
             <span className="metric-value">{m.value}</span>
@@ -599,7 +711,7 @@ function HeroExtras({ chapter, onExplore }) {
         ))}
       </div>
 
-      <span className="scroll-cue">
+      <span className="scroll-cue hero-reveal">
         <ArrowDown size={13} />
         Role para ver cada tratamento em 3D
       </span>
@@ -611,7 +723,7 @@ function Callouts({ items }) {
   return (
     <div className="callout-list">
       {items.map((c) => (
-        <article key={c.tag} className="callout-card">
+        <article key={c.tag} className="callout-card glow">
           <span className="callout-tag">{c.tag}</span>
           <h3 className="callout-title">{c.title}</h3>
           <p className="callout-detail">{c.detail}</p>
@@ -626,14 +738,14 @@ function Specialties({ items, onInspect }) {
     <>
       <div className="specialties-grid">
         {items.map((sp) => (
-          <article key={sp.name} className="specialty-card">
+          <article key={sp.name} className="specialty-card glow">
             <h3>{sp.name}</h3>
             <p>{sp.desc}</p>
           </article>
         ))}
       </div>
 
-      <button type="button" className="inspect-card" onClick={onInspect}>
+      <button type="button" className="inspect-card glow" onClick={onInspect}>
         <img
           className="inspect-card-thumb"
           src="/images/protese-360.webp"
@@ -670,9 +782,9 @@ function AboutSection({ chapter }) {
     <div className="info-panel about-panel chapter-animate">
       <div className="about-intro">
         <SectionHeading chapter={chapter} />
-        <ul className="values-list">
+        <ul className="values-list reveal-group">
           {chapter.values.map((v) => (
-            <li key={v.title}>
+            <li key={v.title} className="reveal-item">
               <h3>{v.title}</h3>
               <p>{v.desc}</p>
             </li>
@@ -680,7 +792,7 @@ function AboutSection({ chapter }) {
         </ul>
       </div>
 
-      <div className="about-media">
+      <div className="about-media reveal-group">
         {video && (
           <div className="about-video" style={{ aspectRatio: video.aspect || '16 / 9' }}>
             <video src={video.src} poster={video.poster} controls playsInline preload="none">
@@ -689,7 +801,7 @@ function AboutSection({ chapter }) {
           </div>
         )}
 
-        <div className="team">
+        <div className="team reveal-item">
           <h3 className="team-title">Nossa equipe</h3>
           <p className="team-text">
             A Sorri Master tem uma equipe de dentistas. Chame no WhatsApp e veja quem pode cuidar do seu caso.
@@ -725,7 +837,7 @@ function AboutSection({ chapter }) {
           )}
         </div>
 
-        <div className="location-card">
+        <div className="location-card glow reveal-item">
           <MapPin size={18} aria-hidden="true" />
           <div>
             <h3>Onde estamos</h3>
@@ -751,9 +863,9 @@ function StepsSection({ chapter }) {
       <div className="steps-intro">
         <SectionHeading chapter={chapter} />
       </div>
-      <ol className="steps-list">
+      <ol className="steps-list reveal-group">
         {chapter.steps.map((step, i) => (
-          <li key={step.title} className="step">
+          <li key={step.title} className="step reveal-item">
             <span className="step-number" aria-hidden="true">
               {i + 1}
             </span>
@@ -774,9 +886,9 @@ function FaqSection({ chapter }) {
       <div className="faq-intro">
         <SectionHeading chapter={chapter} />
       </div>
-      <div className="faq-list">
+      <div className="faq-list reveal-group">
         {chapter.faq.map((item) => (
-          <details key={item.q} className="faq-item">
+          <details key={item.q} className="faq-item glow reveal-item">
             <summary>
               <span>{item.q}</span>
               <Plus size={18} className="faq-icon" aria-hidden="true" />
@@ -830,7 +942,7 @@ function ClosingPanel({ chapter, patientName, setPatientName, treatment, setTrea
         </div>
       </div>
 
-      <form className="booking-box" onSubmit={onSubmit}>
+      <form className="booking-box glow" onSubmit={onSubmit}>
         <h3>Agendar pelo WhatsApp</h3>
         <div className="field">
           <label htmlFor="patient-name">Seu nome</label>

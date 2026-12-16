@@ -15,7 +15,9 @@
   --wrap: min(1240px, calc(100vw - 48px));
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* etiquetas (antes JetBrains Mono): mesma família do texto, em maiúsculas e espaçada */
+  --font-mono: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
@@ -316,6 +318,7 @@ body {
   align-items: center;
   gap: 10px;
   font-family: var(--font-mono);
+  font-weight: 600;
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -340,6 +343,19 @@ body {
 
 .hero-title {
   font-size: clamp(2.9rem, 5.4vw, 5.1rem);
+}
+
+/* Título da abertura: cada palavra sobe de dentro de uma máscara */
+.hero-title .word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.hero-title .word > span {
+  display: inline-block;
 }
 
 .chapter-body {
@@ -1761,5 +1777,205 @@ html.is-inspecting body {
 
   .aurora-blob {
     animation: none;
+  }
+}
+
+/* ============ Acabamento de alto padrão (skill criando-site-3d-alto-padrao) ============ */
+
+/* botões e campos usam a fonte do site (o padrão do navegador é Arial) */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* E1: brilho que segue o dedo/mouse. Borda dourada que acende onde passa + luz clara por dentro */
+.glow {
+  position: relative;
+  isolation: isolate;
+  --mx: 50%;
+  --my: 50%;
+  --o: 0;
+}
+
+.glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(360px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.75), transparent 48%);
+  opacity: var(--o);
+  transition: opacity 0.35s var(--ease-out);
+  pointer-events: none;
+}
+
+.glow::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(
+    210px circle at var(--mx) var(--my),
+    rgba(255, 250, 240, 1),
+    rgba(196, 150, 88, 0.9) 26%,
+    transparent 62%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--o);
+  transition: opacity 0.35s var(--ease-out);
+  pointer-events: none;
+}
+
+.booking-box.glow::before {
+  background: radial-gradient(360px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.12), transparent 48%);
+}
+
+/* E10: faixa com os tratamentos antes do rodapé */
+.treatments-marquee {
+  position: relative;
+  z-index: 10;
+  overflow: hidden;
+  padding: 22px 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.treatments-marquee-track {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  width: max-content;
+  animation: treatments-marquee 38s linear infinite;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 1.2rem + 2vw, 3rem);
+  font-style: italic;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.treatments-marquee-track i {
+  font-style: normal;
+  font-size: 0.55em;
+  color: var(--accent);
+}
+
+.treatments-marquee:hover .treatments-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes treatments-marquee {
+  to {
+    transform: translateX(calc(-50% - 14px));
+  }
+}
+
+/* Nome gigante no rodapé, quase da cor do fundo */
+.site-footer {
+  overflow: hidden;
+}
+
+.footer-wordmark {
+  margin: 36px 0 -0.22em;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(4.2rem, 17vw, 16rem);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: rgba(21, 24, 30, 0.06);
+  user-select: none;
+}
+
+/* E2: desfoque gradual no pé da tela */
+.gradual-blur {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6rem;
+  z-index: 36;
+  pointer-events: none;
+}
+
+.gradual-blur span {
+  position: absolute;
+  inset: 0;
+}
+
+.gradual-blur span:nth-child(1) {
+  backdrop-filter: blur(0.17rem);
+  -webkit-backdrop-filter: blur(0.17rem);
+  mask: linear-gradient(to bottom, transparent 0%, #000 20%, #000 40%, transparent 60%);
+}
+
+.gradual-blur span:nth-child(2) {
+  backdrop-filter: blur(0.33rem);
+  -webkit-backdrop-filter: blur(0.33rem);
+  mask: linear-gradient(to bottom, transparent 20%, #000 40%, #000 60%, transparent 80%);
+}
+
+.gradual-blur span:nth-child(3) {
+  backdrop-filter: blur(0.75rem);
+  -webkit-backdrop-filter: blur(0.75rem);
+  mask: linear-gradient(to bottom, transparent 40%, #000 60%, #000 80%, transparent 100%);
+}
+
+.gradual-blur span:nth-child(4) {
+  backdrop-filter: blur(1.5rem);
+  -webkit-backdrop-filter: blur(1.5rem);
+  mask: linear-gradient(to bottom, transparent 60%, #000 80%);
+}
+
+.gradual-blur span:nth-child(5) {
+  backdrop-filter: blur(2rem);
+  -webkit-backdrop-filter: blur(2rem);
+  mask: linear-gradient(to bottom, transparent 80%, #000 100%);
+}
+
+/* some na abertura e no agendamento, para não borrar os botões principais */
+.gradual-blur {
+  transition: opacity 0.4s var(--ease-out);
+}
+
+.gradual-blur.is-hidden {
+  opacity: 0;
+}
+
+/* no modo 360° a vista fica limpa */
+.is-inspecting .gradual-blur {
+  display: none;
+}
+
+@media (max-width: 959px) {
+  .gradual-blur {
+    height: 4.5rem;
+  }
+
+  .gradual-blur span:nth-child(n + 4) {
+    display: none;
+  }
+
+  .treatments-marquee {
+    padding: 16px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treatments-marquee-track {
+    animation: none;
+  }
+
+  .glow::before,
+  .glow::after {
+    transition: none;
   }
 }
