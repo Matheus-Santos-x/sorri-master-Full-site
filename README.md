@@ -23,16 +23,17 @@ Pensado primeiro para o celular.
 | `implante.glb`, `lentes.glb`, `protese.glb` | computador |
 | `implante-mobile.glb`, `lentes-mobile.glb`, `protese-mobile.glb` | celular (versões mais leves) |
 
-Os arquivos são comprimidos com **meshopt**, e o site já tem o decodificador ligado.
+Os arquivos são comprimidos com **meshopt** e têm texturas em **WebP**; o site já tem o decodificador ligado.
 Se um arquivo não existir, o site mostra o modelo 3D feito em código no lugar.
 
-A Cloudflare só aceita arquivos de até **25 MB**. Para comprimir um modelo novo do Tripo:
+Para o site abrir rápido, cada modelo deve ficar com uns 1,3 MB no computador e 0,6 MB no celular.
+Para comprimir um modelo novo do Tripo (o `--simplify-ratio` diminui a malha; confira se o modelo continua bonito):
 
 ```bash
-npx @gltf-transform/cli optimize original.glb implante.glb --compress meshopt --texture-compress false
+npx @gltf-transform/cli optimize original.glb implante.glb --compress meshopt --texture-compress webp --texture-size 2048 --simplify-ratio 0.08 --simplify-error 0.0004 --join false --instance false --flatten false
 ```
 
-Para a versão de celular, acrescente `--texture-size 2048 --simplify-error 0.0003` e salve como `implante-mobile.glb`.
+Para a versão de celular, troque para `--texture-size 1024 --simplify-ratio 0.07` e salve como `implante-mobile.glb`.
 
 Para testar um `.glb` no navegador sem publicar, abra o site com `?modelos` no fim do endereço
 (por exemplo `https://seusite.com/?modelos`) e use o botão **.GLB** no topo.
