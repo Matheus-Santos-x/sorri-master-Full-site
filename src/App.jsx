@@ -553,9 +553,11 @@ export default function App() {
 
       <main ref={mainRef} className={`story-main ${inspectMode ? 'is-dimmed' : ''}`}>
         {CHAPTERS.map((ch, idx) => (
+          <Fragment key={ch.id}>
+          {/* Faixa com os tratamentos na passagem dos capítulos com 3D para as seções sem 3D */}
+          {idx === FIRST_NO_MODEL_INDEX && <TreatmentsMarquee />}
           <section
             id={ch.id}
-            key={ch.id}
             className={`chapter chapter--${ch.layout} ${ch.modelKey ? '' : 'chapter--no-model'}`}
           >
             <div className="wrap">
@@ -612,23 +614,9 @@ export default function App() {
               )}
             </div>
           </section>
+          </Fragment>
         ))}
       </main>
-
-      <div className="treatments-marquee" aria-hidden="true">
-        <div className="treatments-marquee-track">
-          {[0, 1].map((copy) => (
-            <Fragment key={copy}>
-              {MARQUEE_ITEMS.map((item) => (
-                <Fragment key={`${copy}-${item}`}>
-                  <span>{item}</span>
-                  <i>✦</i>
-                </Fragment>
-              ))}
-            </Fragment>
-          ))}
-        </div>
-      </div>
 
       <footer className="site-footer">
         <div className="wrap footer-inner">
@@ -653,9 +641,6 @@ export default function App() {
             </a>
           </div>
         </div>
-        <p className="footer-wordmark" aria-hidden="true">
-          {CLINIC.name}
-        </p>
       </footer>
 
       <div className={`gradual-blur ${hideFloatingCta ? 'is-hidden' : ''}`} aria-hidden="true">
@@ -670,6 +655,25 @@ export default function App() {
 }
 
 const MARQUEE_ITEMS = ['Implantes', 'Lentes de contato dental', 'Próteses', 'Ortodontia', 'Canal', 'Clareamento', 'Prevenção'];
+
+function TreatmentsMarquee() {
+  return (
+    <div className="treatments-marquee" aria-hidden="true">
+      <div className="treatments-marquee-track">
+        {[0, 1].map((copy) => (
+          <Fragment key={copy}>
+            {MARQUEE_ITEMS.map((item) => (
+              <Fragment key={`${copy}-${item}`}>
+                <span>{item}</span>
+                <i>✦</i>
+              </Fragment>
+            ))}
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function SplitWords({ text }) {
   const words = text.split(' ');

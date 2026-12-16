@@ -1835,14 +1835,16 @@ textarea {
   background: radial-gradient(360px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.12), transparent 48%);
 }
 
-/* E10: faixa com os tratamentos antes do rodapé */
+/* E10: faixa com os tratamentos no meio da página (saída dos capítulos com 3D) */
 .treatments-marquee {
   position: relative;
-  z-index: 10;
+  z-index: 2;
   overflow: hidden;
+  margin: clamp(24px, 5vw, 64px) 0;
   padding: 22px 0;
-  background: var(--bg);
+  background: rgba(255, 255, 255, 0.55);
   border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
@@ -1875,24 +1877,6 @@ textarea {
   to {
     transform: translateX(calc(-50% - 14px));
   }
-}
-
-/* Nome gigante no rodapé, quase da cor do fundo */
-.site-footer {
-  overflow: hidden;
-}
-
-.footer-wordmark {
-  margin: 36px 0 -0.22em;
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: clamp(4.2rem, 17vw, 16rem);
-  font-weight: 500;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  color: rgba(21, 24, 30, 0.06);
-  user-select: none;
 }
 
 /* E2: desfoque gradual no pé da tela */
