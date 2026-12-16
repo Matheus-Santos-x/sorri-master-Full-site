@@ -1018,6 +1018,10 @@ html.is-inspecting body {
   margin-top: 6px;
 }
 
+.text-mobile {
+  display: none;
+}
+
 /* Brilho de fundo: quase invisível no 3D, ganha força do capítulo 5 em diante.
    A intensidade vem de --aurora, que o App.jsx atualiza com o scroll. */
 .aurora {
@@ -1540,6 +1544,98 @@ html.is-inspecting body {
   .footer-inner {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+
+  /* Capítulos com 3D: sem cartão branco. O texto fica sobre o fundo, com um halo
+     da cor do fundo para continuar legível com o modelo passando por trás. */
+  .text-desktop {
+    display: none;
+  }
+
+  .text-mobile {
+    display: inline;
+  }
+
+  .chapter:not(.chapter--no-model) .chapter-card {
+    background: none;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 0 4px;
+    gap: 14px;
+  }
+
+  .chapter:not(.chapter--no-model) .chapter-title,
+  .chapter:not(.chapter--no-model) .chapter-body,
+  .chapter:not(.chapter--no-model) .eyebrow,
+  .chapter:not(.chapter--no-model) .metric-item {
+    text-shadow:
+      0 0 2px rgba(247, 245, 240, 0.95),
+      0 0 14px rgba(247, 245, 240, 0.95),
+      0 0 30px rgba(247, 245, 240, 0.8);
+  }
+
+  .chapter:not(.chapter--no-model) .chapter-body {
+    color: var(--ink);
+    max-width: 30ch;
+  }
+
+  .chapter:not(.chapter--no-model) .chapter-title {
+    max-width: 13ch;
+  }
+
+  .chapter--hero .hero-title {
+    max-width: 11ch;
+  }
+
+  /* O modelo fica no canto de cima; o texto começa mais abaixo e passa por cima dele */
+  .chapter:not(.chapter--no-model) {
+    padding-top: 40svh;
+  }
+
+  .chapter--hero {
+    padding-top: 50svh;
+  }
+
+  /* Cartõezinhos menores e translúcidos: só o essencial */
+  .chapter:not(.chapter--no-model) .callout-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chapter:not(.chapter--no-model) .callout-card {
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.55);
+    gap: 2px;
+  }
+
+  .chapter:not(.chapter--no-model) .callout-detail,
+  .chapter:not(.chapter--no-model) .specialty-card p {
+    display: none;
+  }
+
+  .chapter:not(.chapter--no-model) .callout-title {
+    font-size: 0.88rem;
+  }
+
+  .chapter:not(.chapter--no-model) .specialties-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .chapter:not(.chapter--no-model) .specialty-card {
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  .chapter:not(.chapter--no-model) .specialty-card h3 {
+    font-size: 0.86rem;
+  }
+
+  .chapter:not(.chapter--no-model) .metrics-row {
+    border-top-color: rgba(21, 24, 30, 0.08);
   }
 
   /* Seções sem 3D: sem o espaço livre do modelo no topo */

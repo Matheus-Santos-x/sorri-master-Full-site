@@ -47,8 +47,8 @@ export const MODEL_SLOTS = [
   { key: 'protese', label: 'Prótese & Reabilitação', file: 'protese.glb', fitSize: 2.25 },
 ];
 
-/** No celular, os modelos aparecem menores, no espaço acima do cartão de texto. */
-export const MOBILE_MODEL_SCALE = 0.62;
+/** Tamanho dos modelos no celular (1 = igual ao computador). Eles ficam no canto, por trás dos textos. */
+export const MOBILE_MODEL_SCALE = 0.95;
 
 export const CHAPTERS = [
   {
@@ -62,6 +62,7 @@ export const CHAPTERS = [
     eyebrow: 'Odontologia Avançada · Lençóis Paulista',
     title: 'Odontologia de precisão desenhada para sorrisos naturais.',
     body: 'Implantes dentários, lentes em porcelana, próteses e ortodontia conduzidos com planejamento digital e atendimento individualizado no Centro de Lençóis Paulista.',
+    bodyMobile: 'Implantes, lentes, próteses e ortodontia com planejamento digital, no Centro de Lençóis Paulista.',
     align: 'left',
     metrics: [
       { value: '0,2 mm', label: 'Precisão em porcelana' },
@@ -75,10 +76,10 @@ export const CHAPTERS = [
       modelRot: [0.1, -0.4, 0.05],
       explode: 0.0,
       mobile: {
-        cameraPos: [0, 0.4, 7.6],
-        cameraTarget: [0, -0.45, 0],
+        cameraPos: [0, 0.2, 8.0],
+        cameraTarget: [0, -0.2, 0],
         fov: 40,
-        modelPos: [0, 0.9, 0],
+        modelPos: [0.92, 0.62, 0],
       },
     },
   },
@@ -93,6 +94,7 @@ export const CHAPTERS = [
     eyebrow: 'Capítulo 02 · Implantes Dentários',
     title: 'Estabilidade biológica pensada camada por camada.',
     body: 'Do implante helicoidal em titânio biocompatível ao pilar protético sob medida e à coroa em porcelana translúcida: cada componente se encaixa no mícron para devolver segurança ao mastigar e sorrir.',
+    bodyMobile: 'Implante em titânio, pilar sob medida e coroa em porcelana: cada peça encaixada para você voltar a mastigar e sorrir com segurança.',
     align: 'left',
     callouts: [
       {
@@ -119,10 +121,10 @@ export const CHAPTERS = [
       modelRot: [0.15, 1.45, -0.04],
       explode: 1.0,
       mobile: {
-        cameraPos: [0, 0.3, 8.2],
-        cameraTarget: [0, -0.5, 0],
-        fov: 42,
-        modelPos: [0, 0.9, 0],
+        cameraPos: [0, 0.2, 8.0],
+        cameraTarget: [0, -0.2, 0],
+        fov: 40,
+        modelPos: [0.98, 0.7, 0],
       },
     },
   },
@@ -137,6 +139,7 @@ export const CHAPTERS = [
     eyebrow: 'Capítulo 03 · Estética & Lentes de Contato',
     title: 'Lentes ultrafinas que respeitam a harmonia do seu rosto.',
     body: 'Lentes de contato dental e clareamento supervisionado projetados com equilíbrio de proporção, translucidez natural e preservação máxima da estrutura dental.',
+    bodyMobile: 'Lentes de contato dental e clareamento com proporção, translucidez natural e o máximo de preservação do dente.',
     align: 'right',
     callouts: [
       {
@@ -158,10 +161,10 @@ export const CHAPTERS = [
       modelRot: [0.12, 0.42, 0.02],
       explode: 0.0,
       mobile: {
-        cameraPos: [0, 0.45, 7.0],
-        cameraTarget: [0, -0.35, 0],
+        cameraPos: [0, 0.2, 8.0],
+        cameraTarget: [0, -0.2, 0],
         fov: 40,
-        modelPos: [0, 0.9, 0],
+        modelPos: [-0.95, 0.85, 0],
       },
     },
   },
@@ -176,6 +179,7 @@ export const CHAPTERS = [
     eyebrow: 'Capítulo 04 · Próteses, Ortodontia & Prevenção',
     title: 'Reabilitação oral completa sob o mesmo padrão clínico.',
     body: 'Sob responsabilidade técnica do Dr. João Pedro Dias (CROSP 132.965), reunimos próteses personalizadas, ortodontia, endodontia e prevenção em um atendimento pontual e acolhedor.',
+    bodyMobile: 'Próteses, ortodontia, canal e prevenção sob responsabilidade técnica do Dr. João Pedro Dias (CROSP 132.965).',
     align: 'left',
     specialties: [
       { name: 'Próteses & Reabilitação', desc: 'Reconstrução funcional e estética com conforto diário.' },
@@ -191,10 +195,10 @@ export const CHAPTERS = [
       modelRot: [0.22, -0.55, -0.03],
       explode: 0.0,
       mobile: {
-        cameraPos: [0, 0.55, 7.6],
-        cameraTarget: [0, -0.45, 0],
+        cameraPos: [0, 0.2, 8.0],
+        cameraTarget: [0, -0.2, 0],
         fov: 40,
-        modelPos: [0, 0.9, 0],
+        modelPos: [0.85, 0.9, 0],
       },
     },
   },

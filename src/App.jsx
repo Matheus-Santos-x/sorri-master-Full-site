@@ -486,7 +486,16 @@ export default function App() {
                     ) : (
                       <h2 className="chapter-title">{ch.title}</h2>
                     )}
-                    <p className="chapter-body">{ch.body}</p>
+                    <p className="chapter-body">
+                      {ch.bodyMobile ? (
+                        <>
+                          <span className="text-desktop">{ch.body}</span>
+                          <span className="text-mobile">{ch.bodyMobile}</span>
+                        </>
+                      ) : (
+                        ch.body
+                      )}
+                    </p>
 
                     {ch.layout === 'hero' && (
                       <HeroExtras chapter={ch} onExplore={() => scrollToChapter('implantes')} />
