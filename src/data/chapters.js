@@ -66,6 +66,9 @@ export const CHAPTERS = [
       { value: '3D', label: 'Planejamento digital' },
     ],
     stage: {
+      // Luzes da cena: key = luz principal, accent/cool = luzes que giram em volta do modelo,
+      // halo = brilho atrás do modelo, spot = onde fica o foco de luz no fundo (em % da tela)
+      light: { key: '#fff4e2', accent: '#f0c27a', cool: '#9fc3ff', halo: '#f6dcae', spot: [68, 46], spotMobile: [62, 26] },
       cameraPos: [0.0, 0.3, 6.2],
       cameraTarget: [-0.85, 0.0, 0],
       fov: 35,
@@ -111,6 +114,9 @@ export const CHAPTERS = [
       },
     ],
     stage: {
+      // Luzes da cena: key = luz principal, accent/cool = luzes que giram em volta do modelo,
+      // halo = brilho atrás do modelo, spot = onde fica o foco de luz no fundo (em % da tela)
+      light: { key: '#f3f7ff', accent: '#8fb6ff', cool: '#f2c784', halo: '#dbe7fb', spot: [70, 48], spotMobile: [56, 24] },
       cameraPos: [-0.35, 0.2, 6.45],
       cameraTarget: [-0.75, 0.0, 0],
       fov: 34,
@@ -151,6 +157,9 @@ export const CHAPTERS = [
       },
     ],
     stage: {
+      // Luzes da cena: key = luz principal, accent/cool = luzes que giram em volta do modelo,
+      // halo = brilho atrás do modelo, spot = onde fica o foco de luz no fundo (em % da tela)
+      light: { key: '#fff6f0', accent: '#ffc9b8', cool: '#b9d4ff', halo: '#fbe3d8', spot: [30, 48], spotMobile: [40, 22] },
       cameraPos: [0.45, 0.32, 5.2],
       cameraTarget: [0.75, 0.05, 0],
       fov: 31,
@@ -186,6 +195,9 @@ export const CHAPTERS = [
       { name: 'Canal & Prevenção', desc: 'Endodontia segura, profilaxia e acompanhamento contínuo.' },
     ],
     stage: {
+      // Luzes da cena: key = luz principal, accent/cool = luzes que giram em volta do modelo,
+      // halo = brilho atrás do modelo, spot = onde fica o foco de luz no fundo (em % da tela)
+      light: { key: '#fff2df', accent: '#f2b985', cool: '#c6b8ff', halo: '#f5dcc0', spot: [70, 50], spotMobile: [58, 22] },
       cameraPos: [-0.3, 0.45, 5.8],
       cameraTarget: [-0.7, -0.05, 0],
       fov: 34,
@@ -228,6 +240,9 @@ export const CHAPTERS = [
       },
     ],
     stage: {
+      // Luzes da cena: key = luz principal, accent/cool = luzes que giram em volta do modelo,
+      // halo = brilho atrás do modelo, spot = onde fica o foco de luz no fundo (em % da tela)
+      light: { key: '#fff4e2', accent: '#f0c27a', cool: '#9fc3ff', halo: '#f6dcae', spot: [50, 40], spotMobile: [50, 30] },
       cameraPos: [0.4, 0.5, 6.4],
       cameraTarget: [0.75, -0.05, 0],
       fov: 34,
@@ -274,6 +289,9 @@ export const CHAPTERS = [
       },
     ],
     stage: {
+      // Luzes da cena: key = luz principal, accent/cool = luzes que giram em volta do modelo,
+      // halo = brilho atrás do modelo, spot = onde fica o foco de luz no fundo (em % da tela)
+      light: { key: '#f3f7ff', accent: '#8fb6ff', cool: '#f2c784', halo: '#dbe7fb', spot: [50, 40], spotMobile: [50, 30] },
       cameraPos: [-0.3, 0.25, 6.6],
       cameraTarget: [-0.75, 0.0, 0],
       fov: 34,
@@ -328,6 +346,9 @@ export const CHAPTERS = [
       },
     ],
     stage: {
+      // Luzes da cena: key = luz principal, accent/cool = luzes que giram em volta do modelo,
+      // halo = brilho atrás do modelo, spot = onde fica o foco de luz no fundo (em % da tela)
+      light: { key: '#fff6f0', accent: '#ffc9b8', cool: '#b9d4ff', halo: '#fbe3d8', spot: [50, 40], spotMobile: [50, 30] },
       cameraPos: [0.45, 0.3, 5.6],
       cameraTarget: [0.75, 0.05, 0],
       fov: 32,
@@ -355,6 +376,9 @@ export const CHAPTERS = [
     body: 'Fale diretamente com nossa equipe no WhatsApp para marcar sua avaliação no Centro de Lençóis Paulista e receber um plano transparente para o seu caso.',
     align: 'center',
     stage: {
+      // Luzes da cena: key = luz principal, accent/cool = luzes que giram em volta do modelo,
+      // halo = brilho atrás do modelo, spot = onde fica o foco de luz no fundo (em % da tela)
+      light: { key: '#fff4e2', accent: '#f0c27a', cool: '#9fc3ff', halo: '#f6dcae', spot: [50, 50], spotMobile: [50, 40] },
       cameraPos: [0.0, 0.65, 7.4],
       cameraTarget: [0.0, -0.15, 0],
       fov: 38,

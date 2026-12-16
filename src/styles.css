@@ -1602,8 +1602,6 @@ html.is-inspecting body {
     gap: 18px;
   }
 
-  /* Capítulos com 3D: sem cartão branco. O texto fica sobre o fundo, com um halo
-     da cor do fundo para continuar legível com o modelo passando por trás. */
   .text-desktop {
     display: none;
   }
@@ -1612,86 +1610,14 @@ html.is-inspecting body {
     display: inline;
   }
 
-  .chapter:not(.chapter--no-model) .chapter-card {
-    background: none;
-    border: none;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    padding: 0 4px;
-    gap: 14px;
-  }
-
-  .chapter:not(.chapter--no-model) .chapter-title,
-  .chapter:not(.chapter--no-model) .chapter-body,
-  .chapter:not(.chapter--no-model) .eyebrow,
-  .chapter:not(.chapter--no-model) .metric-item {
-    text-shadow:
-      0 0 2px rgba(247, 245, 240, 0.95),
-      0 0 14px rgba(247, 245, 240, 0.95),
-      0 0 30px rgba(247, 245, 240, 0.8);
-  }
-
-  .chapter:not(.chapter--no-model) .chapter-body {
-    color: var(--ink);
-    max-width: 30ch;
-  }
-
-  .chapter:not(.chapter--no-model) .chapter-title {
-    max-width: 13ch;
-  }
-
-  .chapter--hero .hero-title {
-    max-width: 11ch;
-  }
-
-  /* O modelo fica no canto de cima; o texto começa mais abaixo e passa por cima dele */
+  /* O modelo fica na parte de cima; o cartão de vidro começa mais abaixo e passa por cima dele
+     (o modelo continua aparecendo, desfocado, através do vidro) */
   .chapter:not(.chapter--no-model) {
-    padding-top: 40svh;
+    padding-top: 42svh;
   }
 
   .chapter--hero {
-    padding-top: 50svh;
-  }
-
-  /* Cartõezinhos menores e translúcidos: só o essencial */
-  .chapter:not(.chapter--no-model) .callout-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .chapter:not(.chapter--no-model) .callout-card {
-    padding: 10px 14px;
-    background: rgba(255, 255, 255, 0.55);
-    gap: 2px;
-  }
-
-  .chapter:not(.chapter--no-model) .callout-detail,
-  .chapter:not(.chapter--no-model) .specialty-card p {
-    display: none;
-  }
-
-  .chapter:not(.chapter--no-model) .callout-title {
-    font-size: 0.88rem;
-  }
-
-  .chapter:not(.chapter--no-model) .specialties-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .chapter:not(.chapter--no-model) .specialty-card {
-    padding: 12px 14px;
-    background: rgba(255, 255, 255, 0.55);
-  }
-
-  .chapter:not(.chapter--no-model) .specialty-card h3 {
-    font-size: 0.86rem;
-  }
-
-  .chapter:not(.chapter--no-model) .metrics-row {
-    border-top-color: rgba(21, 24, 30, 0.08);
+    padding-top: 48svh;
   }
 
   /* Seções sem 3D: sem o espaço livre do modelo no topo */
@@ -1961,5 +1887,547 @@ textarea {
   .glow::before,
   .glow::after {
     transition: none;
+  }
+}
+
+/* ======================= Redesenho: vidro, luz e texto que aparece ======================= */
+
+:root {
+  --glass-blur: 22px;
+  --glass-bg-a: rgba(255, 255, 255, 0.62);
+  --glass-bg-b: rgba(255, 255, 255, 0.3);
+  --glass-line: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 -1px 0 rgba(255, 255, 255, 0.25) inset,
+    0 24px 60px -18px rgba(64, 48, 26, 0.22), 0 2px 8px rgba(64, 48, 26, 0.04);
+  --spot-x: 68%;
+  --spot-y: 46%;
+  --stage: 1;
+}
+
+/* Foco de luz de estúdio: claro atrás do modelo e mais quente/escuro nas bordas da tela.
+   É ele que faz a luz do 3D aparecer num fundo claro. Some nas seções sem 3D (--stage). */
+.stage-light {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--stage);
+  background:
+    radial-gradient(38vmax 34vmax at var(--spot-x) var(--spot-y), rgba(255, 252, 245, 0.95), rgba(255, 249, 238, 0.4) 45%, transparent 70%),
+    radial-gradient(120vmax 100vmax at var(--spot-x) var(--spot-y), transparent 30%, rgba(176, 146, 104, 0.16) 72%, rgba(120, 96, 64, 0.24) 100%);
+  transition: opacity 0.6s ease;
+}
+
+/* Grão bem fino por cima de tudo: dá textura de papel e ajuda o vidro a "ter material" */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .2 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Vidro ---------- */
+/* --sheen: posição do reflexo de luz que atravessa o cartão (o App.jsx anima de -60% a 170%) */
+.glass {
+  --sheen: -60%;
+  background:
+    linear-gradient(112deg, transparent calc(var(--sheen) - 16%), rgba(255, 255, 255, 0.7) var(--sheen), transparent calc(var(--sheen) + 16%)),
+    linear-gradient(160deg, var(--glass-bg-a), var(--glass-bg-b));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-dark {
+  --sheen: -60%;
+  background:
+    linear-gradient(112deg, transparent calc(var(--sheen) - 16%), rgba(255, 236, 205, 0.12) var(--sheen), transparent calc(var(--sheen) + 16%)),
+    linear-gradient(160deg, rgba(28, 31, 38, 0.9), rgba(16, 18, 23, 0.82));
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset, 0 40px 90px -30px rgba(15, 18, 24, 0.45);
+}
+
+/* ---------- Topo: cápsula de vidro flutuando ---------- */
+.site-header {
+  padding: 12px 0;
+  background: none;
+  border-bottom: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.header-inner {
+  width: min(1240px, calc(100vw - 32px));
+  padding: 8px 8px 8px 14px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.36));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 14px 40px -16px rgba(64, 48, 26, 0.25);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #262a33, #14171d);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 10px 26px -8px rgba(21, 24, 30, 0.45);
+}
+
+.btn-secondary,
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 8px 22px -12px rgba(64, 48, 26, 0.3);
+}
+
+/* ---------- Texto ---------- */
+.split-title .word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.split-title .word > span,
+.hero-title .word > span {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+
+.chapter-title {
+  letter-spacing: -0.02em;
+}
+
+/* palavra dourada em itálico no fim de cada título */
+.chapter-title .word:last-child > span {
+  font-style: italic;
+  color: #8f6935;
+}
+
+.closing-panel .chapter-title .word:last-child > span {
+  color: #e2c08d;
+}
+
+.paint-word {
+  transition: none;
+}
+
+/* ---------- Capítulos com 3D: cartão de vidro ---------- */
+.chapter-card.glass {
+  padding: clamp(26px, 2.6vw, 40px);
+  border-radius: 32px;
+  gap: 18px;
+}
+
+@media (min-width: 960px) {
+  .chapter-grid {
+    grid-template-columns: minmax(0, 560px) 1fr;
+  }
+
+  .chapter-grid.align-right {
+    grid-template-columns: 1fr minmax(0, 560px);
+  }
+}
+
+/* cartõezinhos dentro do vidro: translúcidos, sem um segundo desfoque (pesa no celular) */
+.chapter-card .callout-card,
+.chapter-card .specialty-card {
+  background: rgba(255, 255, 255, 0.46);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+.chapter-card .inspect-card {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+.metrics-row {
+  border-top-color: rgba(64, 48, 26, 0.1);
+}
+
+/* ---------- Faixa dos tratamentos: vidro ---------- */
+.treatments-marquee {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.28));
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border-top: 1px solid rgba(255, 255, 255, 0.85);
+  border-bottom: 1px solid rgba(166, 124, 70, 0.18);
+}
+
+/* ---------- Seções sem 3D ---------- */
+.info-panel .values-list {
+  gap: 12px;
+}
+
+.values-list li.value-card {
+  padding: 20px 22px;
+  border-radius: 22px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.values-list li.value-card:last-child {
+  border-bottom: 1px solid var(--glass-line);
+}
+
+.team.glass,
+.location-card.glass {
+  border-radius: 26px;
+}
+
+.faq-item.glass {
+  border-radius: 20px;
+}
+
+.faq-item.glass[open] {
+  border-color: rgba(196, 150, 88, 0.55);
+}
+
+/* Como funciona: passos em vidro ligados por uma linha de luz que acende com a rolagem.
+   --fill (0 a 1) vem do App.jsx; --i é a posição do passo. */
+.steps-list {
+  --fill: 0;
+  gap: 12px;
+}
+
+.step.glass {
+  padding: 16px 18px;
+  border-radius: 22px;
+  --lit: clamp(0, calc((var(--fill) * 4 - var(--i) + 0.35) * 3), 1);
+}
+
+.step .step-number {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+  box-shadow: 0 0 0 calc(var(--lit) * 6px) rgba(240, 194, 122, 0.22), 0 0 calc(var(--lit) * 26px) rgba(240, 194, 122, calc(var(--lit) * 0.9));
+  color: color-mix(in srgb, var(--accent) calc(100% - var(--lit) * 30%), #5c3f17);
+}
+
+.step:not(:last-child)::after {
+  left: 37.5px;
+  top: 62px;
+  bottom: -22px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f0c27a, #c99a52);
+  box-shadow: 0 0 12px rgba(240, 194, 122, 0.8);
+  transform-origin: top center;
+  transform: scaleY(clamp(0, calc(var(--fill) * 4 - var(--i)), 1));
+}
+
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 37.5px;
+  top: 62px;
+  bottom: -22px;
+  width: 2px;
+  background: rgba(166, 124, 70, 0.18);
+}
+
+/* ---------- Agendamento ---------- */
+.closing-panel.glass-dark {
+  border-radius: 34px;
+}
+
+.booking-box {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+/* ---------- Rodapé ---------- */
+.site-footer {
+  background: linear-gradient(180deg, rgba(247, 245, 240, 0.4), rgba(247, 245, 240, 0.9));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* ---------- Computador ---------- */
+@media (min-width: 960px) {
+  .steps-panel .step.glass {
+    padding: 20px;
+  }
+
+  .steps-panel .step:not(:last-child)::after,
+  .steps-panel .step:not(:last-child)::before {
+    left: 70px;
+    right: -38px;
+    top: 39px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+
+  .steps-panel .step:not(:last-child)::after {
+    transform-origin: left center;
+    transform: scaleX(clamp(0, calc(var(--fill) * 4 - var(--i)), 1));
+  }
+
+  .info-panel .values-list {
+    margin-top: 6px;
+  }
+}
+
+/* Tablet deitado e notebook pequeno */
+@media (min-width: 960px) and (max-width: 1199px) {
+  .chapter-grid {
+    grid-template-columns: minmax(0, 470px) 1fr;
+  }
+
+  .chapter-grid.align-right {
+    grid-template-columns: 1fr minmax(0, 470px);
+  }
+
+  .chapter-title {
+    font-size: clamp(2.4rem, 4.2vw, 3.4rem);
+  }
+
+  .about-panel,
+  .faq-panel {
+    gap: 40px;
+  }
+}
+
+/* ---------- Celular e tablet em pé (prioridade) ---------- */
+@media (max-width: 959px) {
+  :root {
+    --glass-blur: 18px;
+    --glass-bg-a: rgba(255, 255, 255, 0.6);
+    --glass-bg-b: rgba(255, 255, 255, 0.34);
+  }
+
+  .site-header {
+    padding: 8px 0;
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+
+  .header-inner {
+    width: calc(100vw - 20px);
+    padding: 6px 6px 6px 10px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* minmax(0, ...) para o carrossel dos destaques não alargar o cartão além da tela */
+  .chapter-grid,
+  .chapter-grid.align-right,
+  .chapter-grid.align-center {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chapter-card {
+    min-width: 0;
+  }
+
+  .chapter-card.glass {
+    padding: 22px 20px 24px;
+    border-radius: 28px;
+    gap: 14px;
+  }
+
+  .chapter:not(.chapter--no-model) .chapter-body {
+    color: var(--ink);
+  }
+
+  .chapter-title {
+    font-size: clamp(2.1rem, 9.4vw, 2.9rem);
+  }
+
+  .hero-title {
+    font-size: clamp(2.35rem, 10.6vw, 3.2rem);
+  }
+
+  /* Destaques do implante e das lentes: carrossel de vidro que desliza para o lado */
+  .chapter-card .callout-list {
+    flex-direction: row;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin: 2px -20px 0;
+    padding: 2px 20px 6px;
+    scrollbar-width: none;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+    mask: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  }
+
+  .chapter-card .callout-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chapter-card .callout-card {
+    flex: 0 0 min(76%, 300px);
+    scroll-snap-align: start;
+    padding: 14px 16px;
+  }
+
+  .chapter-card .callout-detail {
+    font-size: 0.82rem;
+  }
+
+  .chapter-card .specialties-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .chapter-card .specialty-card {
+    padding: 12px 14px;
+  }
+
+  .chapter-card .specialty-card h3 {
+    font-size: 0.86rem;
+  }
+
+  .chapter-card .specialty-card p {
+    display: none;
+  }
+
+  .metrics-row {
+    gap: 22px;
+  }
+
+  .floating-whatsapp {
+    background: linear-gradient(180deg, rgba(38, 42, 51, 0.9), rgba(20, 23, 29, 0.92));
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  /* anel de luz pulsando em volta do botão do WhatsApp */
+  .floating-whatsapp::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 1px solid rgba(240, 194, 122, 0.7);
+    animation: wa-pulse 2.6s var(--ease-out) infinite;
+    pointer-events: none;
+  }
+
+  .stage-light {
+    background:
+      radial-gradient(60vmax 44vmax at var(--spot-x) var(--spot-y), rgba(255, 252, 245, 0.95), rgba(255, 249, 238, 0.4) 45%, transparent 72%),
+      radial-gradient(130vmax 110vmax at var(--spot-x) var(--spot-y), transparent 28%, rgba(176, 146, 104, 0.16) 70%, rgba(120, 96, 64, 0.24) 100%);
+  }
+}
+
+@keyframes wa-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  80%,
+  100% {
+    transform: scale(1.18, 1.45);
+    opacity: 0;
+  }
+}
+
+/* Tablet em pé: cartão mais estreito e centralizado, letras um pouco maiores */
+@media (min-width: 600px) and (max-width: 959px) {
+  .chapter-grid,
+  .chapter-grid.align-right,
+  .chapter-grid.align-center {
+    grid-template-columns: minmax(0, 600px);
+    justify-content: center;
+  }
+
+  .chapter-card.glass {
+    padding: 30px 32px 32px;
+  }
+
+  .chapter-card .callout-list {
+    margin: 2px -32px 0;
+    padding: 2px 32px 6px;
+  }
+
+  .chapter-card .specialty-card p {
+    display: block;
+  }
+
+  .chapter-title {
+    font-size: clamp(2.6rem, 6.4vw, 3.4rem);
+  }
+
+  .hero-title {
+    font-size: clamp(2.9rem, 7.4vw, 3.9rem);
+  }
+
+  .chapter-body {
+    font-size: 1.05rem;
+  }
+
+  .info-panel,
+  .closing-panel {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .values-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .values-list li.value-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Celular pequeno ou baixo (iPhone SE, Android compacto): menos espaço livre em cima */
+@media (max-width: 959px) and (max-height: 720px) {
+  .chapter:not(.chapter--no-model) {
+    padding-top: 36svh;
+  }
+
+  .chapter--hero {
+    padding-top: 38svh;
+  }
+
+  .chapter-card .metrics-row {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-whatsapp::after {
+    animation: none;
+  }
+}
+
+/* Celular deitado: cartão menor, encostado à esquerda, para o modelo continuar aparecendo */
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .chapter-grid,
+  .chapter-grid.align-right,
+  .chapter-grid.align-center {
+    grid-template-columns: minmax(0, 440px);
+    justify-content: start;
+  }
+
+  .chapter:not(.chapter--no-model),
+  .chapter--hero {
+    padding-top: 30svh;
+  }
+
+  .chapter-title,
+  .hero-title {
+    font-size: 2rem;
+  }
+
+  .chapter-card .metrics-row {
+    display: none;
   }
 }

@@ -149,7 +149,19 @@ export default function App() {
       stage.setProgress(value / (CHAPTERS.length - 1), { immediate });
       // Brilho do fundo: bem fraco enquanto o 3D aparece, ganha força a partir do capítulo 5
       const aurora = 0.14 + 0.86 * Math.min(1, Math.max(0, (value - (FIRST_NO_MODEL_INDEX - 1.4)) / 1.2));
-      document.documentElement.style.setProperty('--aurora', aurora.toFixed(3));
+      const root = document.documentElement.style;
+      root.setProperty('--aurora', aurora.toFixed(3));
+      // Foco de luz no fundo: fica atrás do modelo e segue ele de um capítulo para o outro
+      const i0 = Math.min(CHAPTERS.length - 1, Math.floor(value));
+      const i1 = Math.min(CHAPTERS.length - 1, i0 + 1);
+      const f = value - i0;
+      const mobile = window.innerWidth < MOBILE_BREAKPOINT;
+      const spotOf = (ch) => (mobile ? ch.stage.light.spotMobile : ch.stage.light.spot);
+      const s0 = spotOf(CHAPTERS[i0]);
+      const s1 = spotOf(CHAPTERS[i1]);
+      root.setProperty('--spot-x', `${(s0[0] + (s1[0] - s0[0]) * f).toFixed(2)}%`);
+      root.setProperty('--spot-y', `${(s0[1] + (s1[1] - s0[1]) * f).toFixed(2)}%`);
+      root.setProperty('--stage', (1 - aurora).toFixed(3));
       const idx = Math.round(value);
       setActiveIndex((prev) => (prev !== idx ? idx : prev));
     };
@@ -209,30 +221,95 @@ export default function App() {
           onComplete: () => gsap.ticker.lagSmoothing(0),
         });
         intro
-          .from('.hero-title .word > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', stagger: 0.06 }, 0)
+          .from('.hero-title .word > span', { yPercent: 115, rotate: 4, duration: 1.25, ease: 'expo.out', stagger: 0.06 }, 0)
           .from(
             '.hero-reveal',
             { y: 18, opacity: 0, filter: 'blur(8px)', duration: 0.9, ease: 'power3.out', stagger: 0.08, clearProps: 'filter' },
             0.35
-          );
+          )
+          .fromTo('.hero-card', { '--sheen': '-60%' }, { '--sheen': '170%', duration: 1.9, ease: 'power2.inOut' }, 0.5);
         gsap.ticker.lagSmoothing(250, 33);
         introSafety = setTimeout(() => gsap.ticker.lagSmoothing(0), 3000);   // limite, mesmo em aparelho lento
         introFrame = requestAnimationFrame(() => {
           introFrame = requestAnimationFrame(() => intro.play());
         });
 
-        // Capítulos: cada bloco entra subindo e saindo do desfoque
-        gsap.utils.toArray('.chapter-animate').forEach((el) => {
+        // Títulos: cada palavra sobe de dentro de uma máscara quando o título entra na tela
+        gsap.utils.toArray('.split-title').forEach((title) => {
+          gsap.from(title.querySelectorAll('.word > span'), {
+            yPercent: 115,
+            rotate: 4,
+            duration: 1.15,
+            ease: 'expo.out',
+            stagger: 0.05,
+            scrollTrigger: { trigger: title, start: 'top 88%', toggleActions: 'play none none reverse' },
+          });
+        });
+
+        // Etiquetas: a linha dourada cresce e o texto aparece da esquerda para a direita
+        gsap.utils.toArray('.chapter:not(.chapter--hero) .eyebrow').forEach((el) => {
+          gsap.from(el, {
+            clipPath: 'inset(0 100% 0 0)',
+            duration: 1,
+            ease: 'expo.out',
+            clearProps: 'clipPath',
+            scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none reverse' },
+          });
+        });
+
+        // Texto que "acende" palavra por palavra conforme a rolagem
+        gsap.utils.toArray('.paint').forEach((p) => {
+          const words = p.querySelectorAll('.paint-word');
+          if (!words.length) return;
+          // Celular: o cartão para no pé da tela, então o texto acende sozinho (em ~1 s) quando aparece.
+          // Computador: acende junto com a rolagem.
+          const phone = window.innerWidth < MOBILE_BREAKPOINT;
+          gsap.fromTo(
+            words,
+            { opacity: 0.2 },
+            phone
+              ? {
+                  opacity: 1,
+                  duration: 0.5,
+                  ease: 'power1.out',
+                  stagger: { amount: 1.1 },
+                  scrollTrigger: { trigger: p, start: 'top 94%', toggleActions: 'play none none reverse' },
+                }
+              : {
+                  opacity: 1,
+                  ease: 'none',
+                  stagger: 0.08,
+                  scrollTrigger: { trigger: p, start: 'top 95%', end: 'top 62%', scrub: 0.6 },
+                }
+          );
+        });
+
+        // Vidro: um reflexo de luz passa pelo cartão quando ele aparece
+        gsap.utils.toArray('.glass-sheen').forEach((el) => {
           gsap.fromTo(
             el,
-            { y: 34, opacity: 0, filter: 'blur(10px)' },
+            { '--sheen': '-60%' },
+            {
+              '--sheen': '170%',
+              duration: 1.8,
+              ease: 'power2.inOut',
+              scrollTrigger: { trigger: el, start: 'top 82%', toggleActions: 'play none none none' },
+            }
+          );
+        });
+
+        // Capítulos: cada bloco entra subindo e saindo do desfoque
+        gsap.utils.toArray('.chapter-animate').forEach((el) => {
+          // (sem desfoque animado: em cartão de vidro ele pesa no celular)
+          gsap.fromTo(
+            el,
+            { y: 48, opacity: 0, scale: 0.97 },
             {
               y: 0,
               opacity: 1,
-              filter: 'blur(0px)',
-              duration: 0.95,
-              ease: 'power3.out',
-              clearProps: 'filter',
+              scale: 1,
+              duration: 1.1,
+              ease: 'expo.out',
               scrollTrigger: {
                 trigger: el,
                 start: 'top 88%',
@@ -247,15 +324,27 @@ export default function App() {
           const items = group.querySelectorAll('.reveal-item');
           if (!items.length) return;
           gsap.from(items, {
-            y: 22,
+            y: 26,
             opacity: 0,
-            filter: 'blur(8px)',
-            duration: 0.8,
-            ease: 'power3.out',
+            scale: 0.96,
+            duration: 0.95,
+            ease: 'expo.out',
             stagger: 0.08,
-            clearProps: 'filter',
-            scrollTrigger: { trigger: group, start: 'top 82%', once: true },
+            scrollTrigger: { trigger: group, start: 'top 86%', once: true },
           });
+        });
+
+        // Como funciona: uma linha de luz desce ligando os passos conforme a rolagem
+        gsap.utils.toArray('.steps-list').forEach((list) => {
+          gsap.fromTo(
+            list,
+            { '--fill': 0 },
+            {
+              '--fill': 1,
+              ease: 'none',
+              scrollTrigger: { trigger: list, start: 'top 75%', end: 'bottom 55%', scrub: 0.6 },
+            }
+          );
         });
       }
     });
@@ -372,11 +461,14 @@ export default function App() {
   return (
     <>
       <div className="ambient-wash" aria-hidden="true" />
+      {/* Foco de luz de estúdio atrás do modelo 3D (posição em --spot-x / --spot-y) */}
+      <div className="stage-light" aria-hidden="true" />
       <div className="aurora" aria-hidden="true">
         <span className="aurora-blob aurora-blob--champagne" />
         <span className="aurora-blob aurora-blob--blue" />
         <span className="aurora-blob aurora-blob--blush" />
       </div>
+      <div className="grain" aria-hidden="true" />
       <div className="scroll-progress" ref={progressBarRef} aria-hidden="true" />
 
       <canvas
@@ -582,23 +674,29 @@ export default function App() {
                     ch.align === 'right' ? 'align-right' : ch.align === 'center' ? 'align-center' : ''
                   }`}
                 >
-                  <div className={`chapter-card ${idx > 0 ? 'chapter-animate' : ''}`}>
+                  <div className={`chapter-card glass ${idx > 0 ? 'chapter-animate glass-sheen' : 'hero-card'}`}>
                     <span className={`eyebrow ${idx === 0 ? 'hero-reveal' : ''}`}>{ch.eyebrow}</span>
                     {idx === 0 ? (
                       <h1 className="chapter-title hero-title" aria-label={ch.title}>
                         <SplitWords text={ch.title} />
                       </h1>
                     ) : (
-                      <h2 className="chapter-title">{ch.title}</h2>
+                      <h2 className="chapter-title split-title" aria-label={ch.title}>
+                        <SplitWords text={ch.title} />
+                      </h2>
                     )}
-                    <p className={`chapter-body ${idx === 0 ? 'hero-reveal' : ''}`}>
+                    <p className={`chapter-body ${idx === 0 ? 'hero-reveal' : 'paint'}`}>
                       {ch.bodyMobile ? (
                         <>
-                          <span className="text-desktop">{ch.body}</span>
-                          <span className="text-mobile">{ch.bodyMobile}</span>
+                          <span className="text-desktop">
+                            <PaintWords text={ch.body} />
+                          </span>
+                          <span className="text-mobile">
+                            <PaintWords text={ch.bodyMobile} />
+                          </span>
                         </>
                       ) : (
-                        ch.body
+                        <PaintWords text={ch.body} />
                       )}
                     </p>
 
@@ -675,6 +773,17 @@ function TreatmentsMarquee() {
   );
 }
 
+/** Separa um texto em palavras para "acender" uma por uma com o scroll (classe .paint no pai). */
+function PaintWords({ text }) {
+  const words = text.split(' ');
+  return words.map((w, i) => (
+    <Fragment key={`${w}-${i}`}>
+      <span className="paint-word">{w}</span>
+      {i < words.length - 1 ? ' ' : ''}
+    </Fragment>
+  ));
+}
+
 function SplitWords({ text }) {
   const words = text.split(' ');
   return words.map((w, i) => (
@@ -725,9 +834,9 @@ function HeroExtras({ chapter, onExplore }) {
 
 function Callouts({ items }) {
   return (
-    <div className="callout-list">
+    <div className="callout-list reveal-group">
       {items.map((c) => (
-        <article key={c.tag} className="callout-card glow">
+        <article key={c.tag} className="callout-card glow reveal-item">
           <span className="callout-tag">{c.tag}</span>
           <h3 className="callout-title">{c.title}</h3>
           <p className="callout-detail">{c.detail}</p>
@@ -740,9 +849,9 @@ function Callouts({ items }) {
 function Specialties({ items, onInspect }) {
   return (
     <>
-      <div className="specialties-grid">
+      <div className="specialties-grid reveal-group">
         {items.map((sp) => (
-          <article key={sp.name} className="specialty-card glow">
+          <article key={sp.name} className="specialty-card glow reveal-item">
             <h3>{sp.name}</h3>
             <p>{sp.desc}</p>
           </article>
@@ -774,8 +883,12 @@ function SectionHeading({ chapter }) {
   return (
     <>
       <span className="eyebrow">{chapter.eyebrow}</span>
-      <h2 className="chapter-title">{chapter.title}</h2>
-      <p className="chapter-body">{chapter.body}</p>
+      <h2 className="chapter-title split-title" aria-label={chapter.title}>
+        <SplitWords text={chapter.title} />
+      </h2>
+      <p className="chapter-body paint">
+        <PaintWords text={chapter.body} />
+      </p>
     </>
   );
 }
@@ -788,7 +901,7 @@ function AboutSection({ chapter }) {
         <SectionHeading chapter={chapter} />
         <ul className="values-list reveal-group">
           {chapter.values.map((v) => (
-            <li key={v.title} className="reveal-item">
+            <li key={v.title} className="value-card glass glass-sheen reveal-item">
               <h3>{v.title}</h3>
               <p>{v.desc}</p>
             </li>
@@ -805,7 +918,7 @@ function AboutSection({ chapter }) {
           </div>
         )}
 
-        <div className="team reveal-item">
+        <div className="team glass glass-sheen reveal-item">
           <h3 className="team-title">Nossa equipe</h3>
           <p className="team-text">
             A Sorri Master tem uma equipe de dentistas. Chame no WhatsApp e veja quem pode cuidar do seu caso.
@@ -841,7 +954,7 @@ function AboutSection({ chapter }) {
           )}
         </div>
 
-        <div className="location-card glow reveal-item">
+        <div className="location-card glass glow reveal-item">
           <MapPin size={18} aria-hidden="true" />
           <div>
             <h3>Onde estamos</h3>
@@ -869,7 +982,7 @@ function StepsSection({ chapter }) {
       </div>
       <ol className="steps-list reveal-group">
         {chapter.steps.map((step, i) => (
-          <li key={step.title} className="step reveal-item">
+          <li key={step.title} className="step glass reveal-item" style={{ '--i': i }}>
             <span className="step-number" aria-hidden="true">
               {i + 1}
             </span>
@@ -892,7 +1005,7 @@ function FaqSection({ chapter }) {
       </div>
       <div className="faq-list reveal-group">
         {chapter.faq.map((item) => (
-          <details key={item.q} className="faq-item glow reveal-item">
+          <details key={item.q} className="faq-item glass glow reveal-item">
             <summary>
               <span>{item.q}</span>
               <Plus size={18} className="faq-icon" aria-hidden="true" />
@@ -916,11 +1029,15 @@ function FaqSection({ chapter }) {
 
 function ClosingPanel({ chapter, patientName, setPatientName, treatment, setTreatment, onSubmit }) {
   return (
-    <div className="closing-panel chapter-animate">
+    <div className="closing-panel glass-dark glass-sheen chapter-animate">
       <div>
         <span className="eyebrow">{chapter.eyebrow}</span>
-        <h2 className="chapter-title">{chapter.title}</h2>
-        <p className="chapter-body">{chapter.body}</p>
+        <h2 className="chapter-title split-title" aria-label={chapter.title}>
+          <SplitWords text={chapter.title} />
+        </h2>
+        <p className="chapter-body paint">
+          <PaintWords text={chapter.body} />
+        </p>
 
         <div className="clinic-meta">
           <div className="clinic-meta-row">
