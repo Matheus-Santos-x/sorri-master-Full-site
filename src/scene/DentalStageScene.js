@@ -768,7 +768,7 @@ export class DentalStageScene {
   /**
    * Pesos de visibilidade (0..1) de cada modelo, a partir do modelKey de cada capítulo.
    * Entre dois capítulos com modelos diferentes, o primeiro some e o segundo aparece
-   * logo depois, sem os dois ficarem sobrepostos.
+   * logo depois, sem os dois ficarem sobrepostos. Capítulos com modelKey null não têm 3D.
    */
   computeModelWeights(scaled) {
     const count = CHAPTERS.length;
@@ -779,10 +779,13 @@ export class DentalStageScene {
     const k0 = CHAPTERS[i0].modelKey;
     const k1 = CHAPTERS[i1].modelKey;
     if (k0 === k1) {
-      weights[k0] = 1;
+      if (k0) weights[k0] = 1;
     } else {
-      weights[k0] = 1 - smoothstep((t - 0.35) / 0.42);
-      weights[k1] = smoothstep((t - 0.52) / 0.42);
+      // Saindo para uma seção sem 3D, o modelo some mais cedo para não ficar por cima do texto novo
+      const fadeStart = k1 ? 0.35 : 0.05;
+      const fadeLength = k1 ? 0.42 : 0.3;
+      if (k0) weights[k0] = 1 - smoothstep((t - fadeStart) / fadeLength);
+      if (k1) weights[k1] = smoothstep((t - 0.52) / 0.42);
     }
     return weights;
   }
@@ -816,6 +819,20 @@ export class DentalStageScene {
         st.modelRot[2]
       );
     }
+
+    // Sem nenhum modelo na tela (capítulo 5 em diante): limpa o canvas uma vez e para de desenhar,
+    // para economizar bateria no celular.
+    const maxWeight = Math.max(...Object.values(weights));
+    const anyModel = maxWeight > 0.005 || this.inspectMode;
+    this.contactShadow.material.opacity = maxWeight;
+    if (!anyModel) {
+      if (this.hasRenderedFrame) {
+        this.renderer.clear();
+        this.hasRenderedFrame = false;
+      }
+      return;
+    }
+    this.hasRenderedFrame = true;
 
     // Apply smooth Apple-style scale + rotation + vertical handoff per procedure model
     Object.entries(weights).forEach(([key, w]) => {

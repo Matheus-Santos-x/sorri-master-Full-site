@@ -14,11 +14,25 @@ export const CLINIC = {
   instagramHandle: '@sorri.master',
   instagramUrl: 'https://www.instagram.com/sorri.master/',
   /**
-   * Foto do Dr. João Pedro para a seção "Quem somos".
-   * Para usar, suba a imagem em public/images/ e coloque o caminho aqui,
-   * por exemplo: '/images/dr-joao-pedro.jpg'. Deixe null para não mostrar foto.
+   * Equipe mostrada em "Quem somos". Para incluir alguém, copie um bloco { ... }.
+   * photo: suba a foto em public/images/ e coloque o caminho, por exemplo
+   * '/images/dr-joao-pedro.jpg'. Com null, aparecem as iniciais no lugar da foto.
    */
-  doctorPhoto: null,
+  team: [
+    {
+      name: 'Dr. João Pedro Dias',
+      role: 'Cirurgião-dentista · Responsável técnico',
+      cro: 'CROSP 132.965',
+      photo: null,
+    },
+  ],
+  /**
+   * Vídeo da clínica em "Quem somos". Suba o arquivo em public/videos/ e preencha, por exemplo:
+   * aboutVideo: { src: '/videos/clinica.mp4', poster: '/images/clinica.jpg', aspect: '16 / 9' },
+   * Use aspect: '9 / 16' para vídeo gravado em pé no celular. Com null, o espaço não aparece.
+   * O arquivo precisa ter menos de 25 MB (limite da Cloudflare).
+   */
+  aboutVideo: null,
   mapsUrl:
     'https://www.google.com/maps/place/Sorri+Master+Odontologia+Avan%C3%A7ada/@-22.5985015,-48.7980195,18z',
 };
@@ -189,13 +203,13 @@ export const CHAPTERS = [
     layout: 'about',
     index: '05',
     navLabel: 'Quem somos',
-    modelKey: 'protese',
+    modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f5f2ec',
     themeGlow: 'rgba(182, 145, 88, 0.13)',
     eyebrow: 'Capítulo 05 · Quem somos',
     title: 'Cuidado próximo, com padrão de odontologia avançada.',
     body: 'A Sorri Master fica no Centro de Lençóis Paulista e tem como responsável técnico o Dr. João Pedro Dias. Implantes, lentes de contato dental, próteses, ortodontia, canal e prevenção são feitos no mesmo lugar, com planejamento antes de cada etapa.',
-    align: 'right',
+    align: 'center',
     values: [
       {
         title: 'Planejamento antes de tratar',
@@ -231,13 +245,13 @@ export const CHAPTERS = [
     index: '06',
     navLabel: 'Como funciona',
     nav: false,
-    modelKey: 'implante',
+    modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f2f3f5',
     themeGlow: 'rgba(120, 146, 178, 0.11)',
     eyebrow: 'Capítulo 06 · Como funciona',
     title: 'Como é a sua primeira consulta.',
     body: 'Do primeiro contato ao fim do tratamento, você sabe qual é o próximo passo.',
-    align: 'left',
+    align: 'center',
     steps: [
       {
         title: 'Você chama no WhatsApp',
@@ -277,13 +291,13 @@ export const CHAPTERS = [
     index: '07',
     navLabel: 'Dúvidas',
     nav: false,
-    modelKey: 'lentes',
+    modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f8f7f3',
     themeGlow: 'rgba(196, 165, 114, 0.12)',
     eyebrow: 'Capítulo 07 · Dúvidas frequentes',
     title: 'Perguntas que mais ouvimos.',
     body: 'Não achou a sua? Pergunte pelo WhatsApp.',
-    align: 'right',
+    align: 'center',
     faq: [
       {
         q: 'Como eu agendo uma avaliação?',
@@ -330,7 +344,7 @@ export const CHAPTERS = [
     layout: 'closing',
     index: '08',
     navLabel: 'Agendar',
-    modelKey: 'protese',
+    modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f6f4ef',
     themeGlow: 'rgba(182, 145, 88, 0.12)',
     eyebrow: 'Capítulo 08 · Avaliação em Lençóis Paulista',

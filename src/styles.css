@@ -874,58 +874,6 @@ html.is-inspecting body {
 }
 
 /* Quem somos */
-.doctor-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  background: var(--surface-strong);
-  border: 1px solid var(--line);
-}
-
-.doctor-photo,
-.doctor-monogram {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.doctor-photo {
-  object-fit: cover;
-}
-
-.doctor-monogram {
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(166, 124, 70, 0.45);
-  background: #ffffff;
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.doctor-card figcaption {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.doctor-card strong {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.doctor-card span {
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-
 .values-list {
   list-style: none;
   display: flex;
@@ -1068,6 +1016,276 @@ html.is-inspecting body {
 .faq-cta {
   width: fit-content;
   margin-top: 6px;
+}
+
+/* Brilho de fundo: quase invisível no 3D, ganha força do capítulo 5 em diante.
+   A intensidade vem de --aurora, que o App.jsx atualiza com o scroll. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: var(--aurora, 0.14);
+  transition: opacity 0.6s ease;
+}
+
+.aurora-blob {
+  position: absolute;
+  width: 72vmax;
+  height: 72vmax;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.aurora-blob--champagne {
+  top: -26vmax;
+  left: -18vmax;
+  background: radial-gradient(circle at center, rgba(212, 180, 131, 0.62) 0%, rgba(212, 180, 131, 0) 62%);
+  animation: aurora-drift-a 38s ease-in-out infinite alternate;
+}
+
+.aurora-blob--blue {
+  top: 12vh;
+  right: -30vmax;
+  background: radial-gradient(circle at center, rgba(140, 166, 198, 0.5) 0%, rgba(140, 166, 198, 0) 62%);
+  animation: aurora-drift-b 46s ease-in-out infinite alternate;
+}
+
+.aurora-blob--blush {
+  bottom: -34vmax;
+  left: 8vw;
+  background: radial-gradient(circle at center, rgba(231, 190, 182, 0.5) 0%, rgba(231, 190, 182, 0) 62%);
+  animation: aurora-drift-c 54s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(18vw, 14vh, 0) scale(1.12); }
+}
+
+@keyframes aurora-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(-20vw, 18vh, 0) scale(0.94); }
+}
+
+@keyframes aurora-drift-c {
+  from { transform: translate3d(0, 0, 0) scale(0.96); }
+  to { transform: translate3d(22vw, -16vh, 0) scale(1.1); }
+}
+
+.btn-360 {
+  transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.25s ease, border-color 0.25s ease,
+    background-color 0.25s ease, color 0.25s ease;
+}
+
+.btn-360.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Seções sem 3D (capítulo 5 em diante) */
+.info-panel {
+  pointer-events: auto;
+}
+
+.about-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 64px;
+  align-items: start;
+}
+
+.about-intro,
+.about-media,
+.steps-intro,
+.faq-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.about-video {
+  width: 100%;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #e9e4da;
+  box-shadow: 0 24px 60px rgba(21, 24, 30, 0.12);
+}
+
+.about-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.team {
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 44px rgba(21, 24, 30, 0.06);
+}
+
+.team-title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.team-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.team-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.team-photo,
+.team-monogram {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.team-photo {
+  object-fit: cover;
+}
+
+.team-monogram {
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(166, 124, 70, 0.45);
+  background: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.team-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.team-info strong {
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.team-info span {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.team-info .team-cro {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.location-card {
+  display: flex;
+  gap: 14px;
+  padding: 20px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+}
+
+.location-card > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--accent);
+}
+
+.location-card h3 {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.location-card p {
+  margin-top: 4px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.location-card a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.location-card a:hover {
+  text-decoration: underline;
+}
+
+.steps-intro {
+  max-width: 640px;
+}
+
+.steps-panel .steps-list {
+  margin-top: 36px;
+}
+
+.faq-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 64px;
+  align-items: start;
+}
+
+.faq-intro {
+  position: sticky;
+  top: 120px;
+}
+
+@media (min-width: 960px) {
+  /* Passos lado a lado no computador, ligados por uma linha */
+  .steps-panel .steps-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .steps-panel .step {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 0;
+  }
+
+  .steps-panel .step:not(:last-child)::after {
+    left: 52px;
+    right: -16px;
+    top: 20px;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+  }
+
+  .steps-panel .step h3 {
+    padding-top: 0;
+  }
 }
 
 /* Rodapé */
@@ -1324,6 +1542,35 @@ html.is-inspecting body {
     gap: 18px;
   }
 
+  /* Seções sem 3D: sem o espaço livre do modelo no topo */
+  .chapter--no-model {
+    padding-top: calc(92px + env(safe-area-inset-top));
+    align-items: flex-start;
+  }
+
+  .about-panel,
+  .faq-panel {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .faq-intro {
+    position: static;
+  }
+
+  .team {
+    padding: 20px;
+  }
+
+  .team-list {
+    grid-template-columns: 1fr;
+  }
+
+  .aurora-blob {
+    width: 110vmax;
+    height: 110vmax;
+  }
+
   .floating-whatsapp {
     position: fixed;
     right: 16px;
@@ -1371,7 +1618,12 @@ html.is-inspecting body {
   .callout-card,
   .specialty-card,
   .faq-icon,
-  .floating-whatsapp {
+  .floating-whatsapp,
+  .btn-360 {
     transition: none;
+  }
+
+  .aurora-blob {
+    animation: none;
   }
 }

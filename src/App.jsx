@@ -43,6 +43,19 @@ function buildWhatsappUrl(message) {
 
 const DEFAULT_WHATSAPP_MESSAGE = 'Olá! Vi o site da Sorri Master e gostaria de agendar uma avaliação.';
 
+/** Primeiro capítulo sem modelo 3D (Quem somos). */
+const FIRST_NO_MODEL_INDEX = Math.max(0, CHAPTERS.findIndex((ch) => !ch.modelKey));
+
+function initials(name) {
+  return name
+    .replace(/^(Dr|Dra)\.?\s+/i, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+}
+
 /**
  * Converte a posição do scroll em um valor contínuo de 0 até (capítulos - 1),
  * usando a posição real de cada seção. Assim, seções de alturas diferentes
@@ -142,6 +155,9 @@ export default function App() {
         onUpdate: (self) => {
           const value = stageValueAt(anchors, self.scroll() + window.innerHeight / 2);
           stage.setProgress(value / (CHAPTERS.length - 1));
+          // Brilho do fundo: bem fraco enquanto o 3D aparece, ganha força a partir do capítulo 5
+          const aurora = 0.14 + 0.86 * Math.min(1, Math.max(0, (value - (FIRST_NO_MODEL_INDEX - 1.4)) / 1.2));
+          document.documentElement.style.setProperty('--aurora', aurora.toFixed(3));
           if (progressBarRef.current) {
             progressBarRef.current.style.transform = `scaleX(${self.progress})`;
           }
@@ -250,10 +266,16 @@ export default function App() {
   // A abertura e o agendamento já têm o próprio botão de WhatsApp
   const hideFloatingCta = activeChapter.layout === 'hero' || activeChapter.layout === 'closing' || inspectMode;
   const navChapters = CHAPTERS.filter((ch) => ch.nav !== false);
+  const chapterHasModel = Boolean(activeChapter.modelKey);
 
   return (
     <>
       <div className="ambient-wash" aria-hidden="true" />
+      <div className="aurora" aria-hidden="true">
+        <span className="aurora-blob aurora-blob--champagne" />
+        <span className="aurora-blob aurora-blob--blue" />
+        <span className="aurora-blob aurora-blob--blush" />
+      </div>
       <div className="scroll-progress" ref={progressBarRef} aria-hidden="true" />
 
       <canvas
@@ -295,7 +317,10 @@ export default function App() {
           <div className="header-actions">
             <button
               type="button"
-              className={`btn btn-ghost btn-360 ${inspectMode ? 'is-active' : ''}`}
+              className={`btn btn-ghost btn-360 ${inspectMode ? 'is-active' : ''} ${
+                chapterHasModel || inspectMode ? '' : 'is-hidden'
+              }`}
+              tabIndex={chapterHasModel || inspectMode ? 0 : -1}
               onClick={() => setInspectMode((v) => !v)}
               aria-pressed={inspectMode}
               aria-label="Girar o modelo 3D em 360°"
@@ -427,9 +452,19 @@ export default function App() {
 
       <main ref={mainRef} className={`story-main ${inspectMode ? 'is-dimmed' : ''}`}>
         {CHAPTERS.map((ch, idx) => (
-          <section id={ch.id} key={ch.id} className={`chapter chapter--${ch.layout}`}>
+          <section
+            id={ch.id}
+            key={ch.id}
+            className={`chapter chapter--${ch.layout} ${ch.modelKey ? '' : 'chapter--no-model'}`}
+          >
             <div className="wrap">
-              {ch.layout === 'closing' ? (
+              {ch.layout === 'about' ? (
+                <AboutSection chapter={ch} />
+              ) : ch.layout === 'steps' ? (
+                <StepsSection chapter={ch} />
+              ) : ch.layout === 'faq' ? (
+                <FaqSection chapter={ch} />
+              ) : ch.layout === 'closing' ? (
                 <ClosingPanel
                   chapter={ch}
                   patientName={patientName}
@@ -460,9 +495,6 @@ export default function App() {
                     {ch.layout === 'specialties' && (
                       <Specialties items={ch.specialties} onInspect={() => setInspectMode(true)} />
                     )}
-                    {ch.layout === 'about' && <About chapter={ch} />}
-                    {ch.layout === 'steps' && <Steps items={ch.steps} />}
-                    {ch.layout === 'faq' && <Faq items={ch.faq} />}
                   </div>
                 </div>
               )}
@@ -577,74 +609,132 @@ function Specialties({ items, onInspect }) {
   );
 }
 
-function About({ chapter }) {
+function SectionHeading({ chapter }) {
   return (
     <>
-      <figure className="doctor-card">
-        {CLINIC.doctorPhoto ? (
-          <img className="doctor-photo" src={CLINIC.doctorPhoto} alt={`Foto do ${CLINIC.doctor}`} loading="lazy" />
-        ) : (
-          <span className="doctor-monogram" aria-hidden="true">
-            JP
-          </span>
-        )}
-        <figcaption>
-          <strong>{CLINIC.doctor}</strong>
-          <span>Cirurgião-dentista e responsável técnico · {CLINIC.cro}</span>
-        </figcaption>
-      </figure>
-
-      <ul className="values-list">
-        {chapter.values.map((v) => (
-          <li key={v.title}>
-            <h3>{v.title}</h3>
-            <p>{v.desc}</p>
-          </li>
-        ))}
-      </ul>
+      <span className="eyebrow">{chapter.eyebrow}</span>
+      <h2 className="chapter-title">{chapter.title}</h2>
+      <p className="chapter-body">{chapter.body}</p>
     </>
   );
 }
 
-function Steps({ items }) {
+function AboutSection({ chapter }) {
+  const video = CLINIC.aboutVideo;
   return (
-    <ol className="steps-list">
-      {items.map((step, i) => (
-        <li key={step.title} className="step">
-          <span className="step-number" aria-hidden="true">
-            {i + 1}
-          </span>
-          <div>
-            <h3>{step.title}</h3>
-            <p>{step.desc}</p>
+    <div className="info-panel about-panel chapter-animate">
+      <div className="about-intro">
+        <SectionHeading chapter={chapter} />
+        <ul className="values-list">
+          {chapter.values.map((v) => (
+            <li key={v.title}>
+              <h3>{v.title}</h3>
+              <p>{v.desc}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="about-media">
+        {video && (
+          <div className="about-video" style={{ aspectRatio: video.aspect || '16 / 9' }}>
+            <video src={video.src} poster={video.poster} controls playsInline preload="none">
+              Seu navegador não conseguiu abrir o vídeo.
+            </video>
           </div>
-        </li>
-      ))}
-    </ol>
+        )}
+
+        <div className="team">
+          <h3 className="team-title">Quem cuida de você</h3>
+          <ul className="team-list">
+            {CLINIC.team.map((person) => (
+              <li key={person.name} className="team-card">
+                {person.photo ? (
+                  <img className="team-photo" src={person.photo} alt={`Foto de ${person.name}`} loading="lazy" />
+                ) : (
+                  <span className="team-monogram" aria-hidden="true">
+                    {initials(person.name)}
+                  </span>
+                )}
+                <div className="team-info">
+                  <strong>{person.name}</strong>
+                  <span>{person.role}</span>
+                  {person.cro && <span className="team-cro">{person.cro}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="location-card">
+          <MapPin size={18} aria-hidden="true" />
+          <div>
+            <h3>Onde estamos</h3>
+            <p>
+              {CLINIC.address}
+              <br />
+              {CLINIC.city} · CEP {CLINIC.cep}
+            </p>
+            <a href={CLINIC.mapsUrl} target="_blank" rel="noopener noreferrer">
+              <span>Como chegar</span>
+              <ArrowUpRight size={14} />
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function Faq({ items }) {
+function StepsSection({ chapter }) {
   return (
-    <div className="faq-list">
-      {items.map((item) => (
-        <details key={item.q} className="faq-item">
-          <summary>
-            <span>{item.q}</span>
-            <Plus size={18} className="faq-icon" aria-hidden="true" />
-          </summary>
-          <p>{item.a}</p>
-        </details>
-      ))}
-      <a
-        className="btn btn-secondary faq-cta"
-        href={buildWhatsappUrl('Olá! Tenho uma dúvida sobre os tratamentos da Sorri Master.')}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <MessageCircle size={16} />
-        <span>Perguntar pelo WhatsApp</span>
-      </a>
+    <div className="info-panel steps-panel chapter-animate">
+      <div className="steps-intro">
+        <SectionHeading chapter={chapter} />
+      </div>
+      <ol className="steps-list">
+        {chapter.steps.map((step, i) => (
+          <li key={step.title} className="step">
+            <span className="step-number" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div>
+              <h3>{step.title}</h3>
+              <p>{step.desc}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function FaqSection({ chapter }) {
+  return (
+    <div className="info-panel faq-panel chapter-animate">
+      <div className="faq-intro">
+        <SectionHeading chapter={chapter} />
+        <a
+          className="btn btn-secondary faq-cta"
+          href={buildWhatsappUrl('Olá! Tenho uma dúvida sobre os tratamentos da Sorri Master.')}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={16} />
+          <span>Perguntar pelo WhatsApp</span>
+        </a>
+      </div>
+      <div className="faq-list">
+        {chapter.faq.map((item) => (
+          <details key={item.q} className="faq-item">
+            <summary>
+              <span>{item.q}</span>
+              <Plus size={18} className="faq-icon" aria-hidden="true" />
+            </summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </div>
     </div>
   );
 }
