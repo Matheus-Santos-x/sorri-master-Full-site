@@ -41,134 +41,6 @@ function smoothstep(t) {
   return c * c * (3 - 2 * c);
 }
 
-/** Curva bem suave (começa e termina sem tranco): usada no caminho do 3D entre capítulos. */
-function smootherstep(t) {
-  const c = clamp01(t);
-  return c * c * c * (c * (c * 6 - 15) + 10);
-}
-
-/** Amortecimento que não depende do fps: quanto menor k, mais o movimento "desliza". */
-function dampFactor(k, dt) {
-  return 1 - Math.exp(-k * dt);
-}
-
-/** Textura de brilho redondo (centro claro que some nas bordas), usada no halo atrás do modelo. */
-function createGlowTexture() {
-  const size = 256;
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.28, 'rgba(255,255,255,0.62)');
-  g.addColorStop(0.6, 'rgba(255,255,255,0.18)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/** Textura de raios de luz saindo do centro (como luz de estúdio atravessando o ar). */
-function createRaysTexture() {
-  const size = 512;
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d');
-  const cx = size / 2;
-  const rays = 16;
-  for (let i = 0; i < rays; i++) {
-    const a = (i / rays) * Math.PI * 2 + (i % 3) * 0.09;
-    const w = 0.035 + (i % 4) * 0.018;
-    const len = cx * (0.72 + ((i * 37) % 10) / 36);
-    const g = ctx.createRadialGradient(cx, cx, 0, cx, cx, len);
-    g.addColorStop(0, 'rgba(255,255,255,0.0)');
-    g.addColorStop(0.18, 'rgba(255,255,255,0.75)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(cx, cx);
-    ctx.lineTo(cx + Math.cos(a - w) * len, cx + Math.sin(a - w) * len);
-    ctx.lineTo(cx + Math.cos(a + w) * len, cx + Math.sin(a + w) * len);
-    ctx.closePath();
-    ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
- * Poeira de luz: pontinhos que sobem devagar em volta do modelo e piscam como
- * partículas atravessando a luz de um estúdio.
- */
-function createLightDust(count) {
-  const positions = new Float32Array(count * 3);
-  const phase = new Float32Array(count);
-  const size = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 1.25 + Math.random() * 1.6;
-    positions[i * 3] = Math.cos(a) * r;
-    positions[i * 3 + 1] = (Math.random() - 0.5) * 2.6;
-    positions[i * 3 + 2] = Math.sin(a) * r * 0.7 - 0.2;
-    phase[i] = Math.random();
-    size[i] = 0.45 + Math.random() * 0.95;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
-  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-  const mat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      uTime: { value: 0 },
-      uPixelRatio: { value: 1 },
-      uSize: { value: 26 },
-      uOpacity: { value: 0 },
-      uColor: { value: new THREE.Color('#d9a95e') },
-    },
-    vertexShader: /* glsl */ `
-      uniform float uTime;
-      uniform float uPixelRatio;
-      uniform float uSize;
-      attribute float aPhase;
-      attribute float aSize;
-      varying float vAlpha;
-      void main() {
-        vec3 p = position;
-        float rise = mod(uTime * 0.07 + aPhase * 3.0, 3.0) - 1.5;
-        p.y += rise;
-        p.x += sin(uTime * 0.3 + aPhase * 6.2831) * 0.12;
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        gl_PointSize = uSize * aSize * uPixelRatio * (6.0 / -mv.z);
-        float twinkle = 0.5 + 0.5 * sin(uTime * (1.1 + aPhase * 1.6) + aPhase * 20.0);
-        float edge = 1.0 - smoothstep(1.1, 1.5, abs(rise));
-        vAlpha = twinkle * twinkle * edge;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uColor;
-      uniform float uOpacity;
-      varying float vAlpha;
-      void main() {
-        float d = length(gl_PointCoord - 0.5);
-        float a = pow(smoothstep(0.5, 0.0, d), 1.7);
-        gl_FragColor = vec4(mix(uColor, vec3(1.0), a * 0.55), a * vAlpha * uOpacity);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-  const points = new THREE.Points(geo, mat);
-  points.frustumCulled = false;
-  return points;
-}
-
 /**
  * Tamanho do canvas. Ele usa 100lvh no CSS, que não muda quando a barra de endereço
  * do celular some ou aparece. Medir pelo window.innerHeight fazia o modelo dar um
@@ -685,47 +557,6 @@ export class DentalStageScene {
     this.rimLight.position.set(1.0, 4.5, -6.0);
     this.scene.add(this.rimLight);
 
-    // Duas luzes coloridas que giram devagar em volta do modelo: o brilho anda pela
-    // porcelana e pelo titânio o tempo todo. As cores mudam com o capítulo (chapters.js → stage.light).
-    this.orbitA = new THREE.PointLight(0xf0c27a, 0, 0, 2);
-    this.orbitB = new THREE.PointLight(0x9fc3ff, 0, 0, 2);
-    this.scene.add(this.orbitA, this.orbitB);
-
-    // Cores atuais das luzes (vão mudando suavemente de um capítulo para o outro)
-    this.lightState = {
-      key: new THREE.Color('#fff4e2'),
-      accent: new THREE.Color('#f0c27a'),
-      cool: new THREE.Color('#9fc3ff'),
-      halo: new THREE.Color('#f6dcae'),
-    };
-    this._colorA = new THREE.Color();
-    this._colorB = new THREE.Color();
-    // 0 → 1: as luzes "acendem" quando o primeiro modelo aparece
-    this.lightRamp = 0;
-    // brilho extra quando um modelo novo entra
-    this.flash = 0;
-
-    // Halo de luz atrás do modelo + raios de estúdio girando bem devagar
-    this.haloTexture = createGlowTexture();
-    this.raysTexture = createRaysTexture();
-    this.halo = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: this.haloTexture, transparent: true, depthWrite: false, opacity: 0 })
-    );
-    this.haloOuter = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: this.haloTexture, transparent: true, depthWrite: false, opacity: 0 })
-    );
-    this.rays = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: this.raysTexture, transparent: true, depthWrite: false, opacity: 0 })
-    );
-    [this.haloOuter, this.rays, this.halo].forEach((sp, i) => {
-      sp.renderOrder = -10 + i;
-      this.scene.add(sp);
-    });
-
-    // Poeira de luz em volta do modelo (menos pontos no celular)
-    this.dust = createLightDust(isMobileViewport() ? 46 : 90);
-    this.scene.add(this.dust);
-
     // Master stage pivot
     this.stageRoot = new THREE.Group();
     this.scene.add(this.stageRoot);
@@ -858,9 +689,7 @@ export class DentalStageScene {
       if (obj.isMesh && obj.material) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         mats.forEach((m) => {
-          if ('envMapIntensity' in m) m.envMapIntensity = 1.3;
-          // um pouco mais polido, para as luzes que giram desenharem reflexos no modelo
-          if ('roughness' in m) m.roughness = Math.min(1, (m.roughness ?? 1) * 0.8);
+          if ('envMapIntensity' in m) m.envMapIntensity = 1.25;
           m.needsUpdate = true;
         });
       }
@@ -985,7 +814,7 @@ export class DentalStageScene {
     const i1 = Math.min(count - 1, i0 + 1);
     // Celular: o modelo fica um pouco parado perto de cada capítulo antes de seguir para o próximo
     const linear = isMobile ? clamp01((scaled - i0 - 0.12) / 0.76) : scaled - i0;
-    const t = smootherstep(linear);
+    const t = smoothstep(linear);
 
     const s0 = CHAPTERS[i0].stage;
     const s1 = CHAPTERS[i1].stage;
@@ -1005,15 +834,12 @@ export class DentalStageScene {
     if (swingX !== undefined) {
       modelX =
         linear < 0.7
-          ? lerp(mPos0[0], swingX, smootherstep(linear / 0.7))
-          : lerp(swingX, mPos1[0], smootherstep((linear - 0.7) / 0.3));
+          ? lerp(mPos0[0], swingX, smoothstep(linear / 0.7))
+          : lerp(swingX, mPos1[0], smoothstep((linear - 0.7) / 0.3));
     }
 
     return {
       scaled,
-      t,
-      light0: s0.light,
-      light1: s1.light,
       cameraPos: [
         lerp(cPos0[0], cPos1[0], t),
         lerp(cPos0[1], cPos1[1], t),
@@ -1071,57 +897,37 @@ export class DentalStageScene {
     return weights;
   }
 
-  /** Mistura as cores de luz de dois capítulos. */
-  updateLightColors(st, k) {
-    const l0 = st.light0 || {};
-    const l1 = st.light1 || l0;
-    ['key', 'accent', 'cool', 'halo'].forEach((name) => {
-      if (!l0[name]) return;
-      this._colorA.set(l0[name]);
-      this._colorB.set(l1[name] || l0[name]);
-      this._colorA.lerp(this._colorB, st.t);
-      this.lightState[name].lerp(this._colorA, k);
-    });
-  }
-
   animate() {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(this.animate.bind(this));
 
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.getElapsedTime();
-    const mobile = isMobileViewport();
+    const damp = 1 - Math.exp(-7.5 * dt);
 
-    // Movimento suave: o 3D vai atrás do scroll "deslizando" e chega devagar
-    this.currentProgress = lerp(this.currentProgress, this.targetProgress, dampFactor(4.2, dt));
-    const pointerDamp = dampFactor(2.4, dt);
-    this.pointer.smoothX = lerp(this.pointer.smoothX, this.pointer.x, pointerDamp);
-    this.pointer.smoothY = lerp(this.pointer.smoothY, this.pointer.y, pointerDamp);
+    this.currentProgress = lerp(this.currentProgress, this.targetProgress, damp);
+    this.pointer.smoothX = lerp(this.pointer.smoothX, this.pointer.x, 1 - Math.exp(-4.5 * dt));
+    this.pointer.smoothY = lerp(this.pointer.smoothY, this.pointer.y, 1 - Math.exp(-4.5 * dt));
 
     const st = this.sampleStage(this.currentProgress);
     const weights = this.computeModelWeights(st.scaled);
-    // Enquanto o .glb não chega, o modelo fica escondido; quando chega, surge em 0,8 s
-    let incoming = 0;
+    // Enquanto o .glb não chega, o modelo fica escondido; quando chega, surge em 0,6 s
     Object.entries(this.slots).forEach(([key, slot]) => {
-      slot.appear = slot.ready ? Math.min(1, slot.appear + dt / 0.8) : 0;
-      weights[key] *= smootherstep(slot.appear);
-      // brilho extra no meio da entrada de cada modelo (máximo quando ele está pela metade)
-      const w = weights[key];
-      if (w > 0.02 && w < 0.98) incoming = Math.max(incoming, 4 * w * (1 - w));
+      slot.appear = slot.ready ? Math.min(1, slot.appear + dt / 0.6) : 0;
+      weights[key] *= smoothstep(slot.appear);
     });
 
-    // Flutuação bem lenta
-    const floatY = Math.sin(elapsed * 0.9) * 0.055;
-    const idleSpin = this.inspectMode ? 0 : Math.sin(elapsed * 0.42) * 0.08;
+    // Subtle poised float
+    const floatY = Math.sin(elapsed * 1.15) * 0.05;
+    const idleSpin = this.inspectMode ? 0 : Math.sin(elapsed * 0.55) * 0.07;
 
     this.stageRoot.position.set(st.modelPos[0], st.modelPos[1] + floatY, st.modelPos[2]);
-    const rootScale = mobile ? MOBILE_MODEL_SCALE : 1;
-    this.stageRoot.scale.setScalar(rootScale);
+    this.stageRoot.scale.setScalar(isMobileViewport() ? MOBILE_MODEL_SCALE : 1);
 
     if (!this.inspectMode) {
       this.stageRoot.rotation.set(
         st.modelRot[0] + this.pointer.smoothY * 0.06,
-        st.modelRot[1] + idleSpin + this.pointer.smoothX * 0.16,
+        st.modelRot[1] + idleSpin + this.pointer.smoothX * 0.14,
         st.modelRot[2]
       );
     }
@@ -1140,65 +946,6 @@ export class DentalStageScene {
     }
     this.hasRenderedFrame = true;
 
-    // ---------- Luzes ----------
-    // As luzes acendem junto com o primeiro modelo e depois acompanham cada capítulo
-    if (maxWeight > 0.05) this.lightRamp = Math.min(1, this.lightRamp + dt / 1.9);
-    const on = 1 - Math.pow(1 - this.lightRamp, 3); // acende rápido e termina devagar
-    this.flash = lerp(this.flash, incoming, dampFactor(5, dt));
-    this.updateLightColors(st, dampFactor(3, dt));
-    const L = this.lightState;
-
-    // Luz principal varre o modelo de um lado para o outro a cada troca de capítulo
-    // (seno do progresso: lado a lado, sem pular) e segue de leve o dedo / mouse.
-    const sweep = Math.sin(st.scaled * Math.PI) * 0.75 + this.pointer.smoothX * 0.35;
-    const keyAngle = 0.68 + sweep;
-    this.keyLight.position.set(Math.sin(keyAngle) * 7.2, 6.4 - this.pointer.smoothY * 1.2, Math.cos(keyAngle) * 7.2);
-    this.keyLight.color.copy(L.key);
-    this.keyLight.intensity = (1.2 + 1.25 * on) * (1 + this.flash * 0.25);
-    this.fillLight.intensity = 0.55 + 0.6 * on;
-    this.rimLight.color.copy(L.accent);
-    this.rimLight.intensity = (0.6 + 1.6 * on) * (1 + this.flash * 0.5);
-
-    // Luzes que giram em volta do modelo
-    const orbitR = 2.3 * rootScale;
-    const c = this.stageRoot.position;
-    const a = elapsed * 0.34;
-    this.orbitA.position.set(c.x + Math.cos(a) * orbitR, c.y + 0.9 + Math.sin(a * 0.7) * 0.4, c.z + Math.sin(a) * orbitR);
-    this.orbitB.position.set(c.x + Math.cos(a + Math.PI) * orbitR, c.y - 0.6, c.z + Math.sin(a + Math.PI) * orbitR);
-    this.orbitA.color.copy(L.accent);
-    this.orbitB.color.copy(L.cool);
-    const orbitPower = (mobile ? 7 : 8.5) * on * maxWeight;
-    this.orbitA.intensity = orbitPower * (0.85 + 0.15 * Math.sin(elapsed * 1.3));
-    this.orbitB.intensity = orbitPower * 0.7;
-
-    // Halo e raios atrás do modelo (ficam um pouco atrás dele, sempre virados para a câmera)
-    const haloPos = this._haloPos || (this._haloPos = new THREE.Vector3());
-    haloPos.set(c.x, c.y + 0.05, c.z - 1.3);
-    const breathe = 1 + Math.sin(elapsed * 0.8) * 0.04;
-    const glow = on * maxWeight;
-    this.halo.position.copy(haloPos);
-    this.halo.scale.setScalar(3.4 * rootScale * breathe * (1 + this.flash * 0.18));
-    this.halo.material.color.copy(L.halo);
-    this.halo.material.opacity = Math.min(1, glow * (0.78 + this.flash * 0.3));
-    this.haloOuter.position.copy(haloPos);
-    this.haloOuter.scale.setScalar(6.6 * rootScale * breathe);
-    this.haloOuter.material.color.copy(L.accent);
-    this.haloOuter.material.opacity = glow * 0.22;
-    this.rays.position.copy(haloPos);
-    this.rays.scale.setScalar(7.4 * rootScale * (1 + this.flash * 0.1));
-    this.rays.material.color.copy(L.accent);
-    this.rays.material.rotation = elapsed * 0.035 + st.scaled * 0.4;
-    this.rays.material.opacity = glow * (0.13 + this.flash * 0.2);
-
-    // Poeira de luz acompanha o modelo
-    this.dust.position.copy(c);
-    this.dust.scale.setScalar(rootScale);
-    const du = this.dust.material.uniforms;
-    du.uTime.value = elapsed;
-    du.uPixelRatio.value = this.renderer.getPixelRatio();
-    du.uOpacity.value = glow * 0.9;
-    du.uColor.value.copy(L.accent).lerp(this._colorA.set('#c99a52'), 0.55);
-
     // Apply smooth Apple-style scale + rotation + vertical handoff per procedure model
     Object.entries(weights).forEach(([key, w]) => {
       const slot = this.slots[key];
@@ -1208,10 +955,9 @@ export class DentalStageScene {
       this.applySlotOpacity(slot, w);
 
       const soft = this.fadingOut;
-      const e = smootherstep(w);
-      slot.container.scale.setScalar(lerp(soft ? 0.92 : 0.62, 1.0, e));
-      slot.container.position.y = lerp(soft ? -0.1 : -0.38, 0.0, e);
-      slot.container.rotation.y = lerp(soft ? 0.2 : 0.7, 0.0, e);
+      slot.container.scale.setScalar(lerp(soft ? 0.9 : 0.55, 1.0, w));
+      slot.container.position.y = lerp(soft ? -0.12 : -0.45, 0.0, w);
+      slot.container.rotation.y = lerp(soft ? 0.25 : 0.85, 0.0, w);
     });
 
     // Exploded view animation for Implante (Chapter 1 -> Chapter 2)
@@ -1238,24 +984,21 @@ export class DentalStageScene {
     if (this.inspectMode) {
       this.controls.update();
     } else {
-      const camDamp = dampFactor(3.4, dt);
-      const targetCamPos = this._camGoal || (this._camGoal = new THREE.Vector3());
-      targetCamPos.set(
-        st.cameraPos[0] + this.pointer.smoothX * 0.16,
+      const targetCamPos = new THREE.Vector3(
+        st.cameraPos[0] + this.pointer.smoothX * 0.14,
         st.cameraPos[1] - this.pointer.smoothY * 0.1,
         st.cameraPos[2]
       );
-      const targetLookAt = this._lookGoal || (this._lookGoal = new THREE.Vector3());
-      targetLookAt.set(...st.cameraTarget);
+      const targetLookAt = new THREE.Vector3(...st.cameraTarget);
 
-      this.camPos.lerp(targetCamPos, camDamp);
-      this.camTarget.lerp(targetLookAt, camDamp);
+      this.camPos.lerp(targetCamPos, damp);
+      this.camTarget.lerp(targetLookAt, damp);
 
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(this.camTarget);
 
       if (Math.abs(this.camera.fov - st.fov) > 0.02) {
-        this.camera.fov = lerp(this.camera.fov, st.fov, camDamp);
+        this.camera.fov = lerp(this.camera.fov, st.fov, damp);
         this.camera.updateProjectionMatrix();
       }
     }
@@ -1271,8 +1014,6 @@ export class DentalStageScene {
     this.controls.dispose();
     disposeObject(this.scene);
     this.envTexture.dispose();
-    this.haloTexture.dispose();
-    this.raysTexture.dispose();
     this.renderer.dispose();
   }
 }
