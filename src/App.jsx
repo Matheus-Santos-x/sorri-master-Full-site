@@ -120,6 +120,8 @@ export default function App() {
       onSlotsUpdate: (status) => setSlotStatus(status),
     });
     sceneRef.current = stage;
+    // Para conferir a cena pelo console do navegador quando o site é aberto com ?modelos
+    if (SHOW_MODEL_TOOLS) window.__stage = stage;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lenis = null;
@@ -141,8 +143,43 @@ export default function App() {
 
     const sections = CHAPTERS.map((ch) => document.getElementById(ch.id));
     let anchors = [];
+
+    const syncStage = (scrollY, immediate = false) => {
+      const value = stageValueAt(anchors, scrollY + window.innerHeight / 2);
+      stage.setProgress(value / (CHAPTERS.length - 1), { immediate });
+      // Brilho do fundo: bem fraco enquanto o 3D aparece, ganha força a partir do capítulo 5
+      const aurora = 0.14 + 0.86 * Math.min(1, Math.max(0, (value - (FIRST_NO_MODEL_INDEX - 1.4)) / 1.2));
+      document.documentElement.style.setProperty('--aurora', aurora.toFixed(3));
+      const idx = Math.round(value);
+      setActiveIndex((prev) => (prev !== idx ? idx : prev));
+    };
+
+    let firstMeasure = true;
     const measure = () => {
+      const vh = window.innerHeight;
       anchors = sections.map((el) => (el ? sectionAnchor(el) : 0));
+      // No topo da página o 3D já está exatamente na abertura. Sem isso, no celular o
+      // modelo dava um pulo no primeiro movimento do scroll.
+      if (anchors.length) anchors[0] = Math.max(anchors[0], vh / 2);
+
+      // Celular: o modelo continua na tela até o fim do capítulo e some (esmaecendo)
+      // enquanto a seção seguinte, sem 3D, sobe do pé da tela até um pouco acima do meio.
+      const fades = {};
+      if (window.innerWidth < MOBILE_BREAKPOINT) {
+        for (let i = 0; i < CHAPTERS.length - 1; i++) {
+          const next = sections[i + 1];
+          if (!CHAPTERS[i].modelKey || CHAPTERS[i + 1].modelKey || !next) continue;
+          const span = anchors[i + 1] - anchors[i] || 1;
+          const nextTop = next.getBoundingClientRect().top + window.scrollY;
+          // referência = scroll + vh/2; topo da seção seguinte a 80% e a 35% da altura da tela
+          const start = (nextTop - 0.3 * vh - anchors[i]) / span;
+          const end = (nextTop + 0.15 * vh - anchors[i]) / span;
+          fades[i] = [Math.max(0, start), Math.min(1, Math.max(end, start + 0.05))];
+        }
+      }
+      stage.setExitFades(fades);
+      syncStage(window.scrollY, firstMeasure);
+      firstMeasure = false;
     };
     measure();
     ScrollTrigger.addEventListener('refresh', measure);
@@ -153,16 +190,10 @@ export default function App() {
         start: 'top top',
         end: 'bottom bottom',
         onUpdate: (self) => {
-          const value = stageValueAt(anchors, self.scroll() + window.innerHeight / 2);
-          stage.setProgress(value / (CHAPTERS.length - 1));
-          // Brilho do fundo: bem fraco enquanto o 3D aparece, ganha força a partir do capítulo 5
-          const aurora = 0.14 + 0.86 * Math.min(1, Math.max(0, (value - (FIRST_NO_MODEL_INDEX - 1.4)) / 1.2));
-          document.documentElement.style.setProperty('--aurora', aurora.toFixed(3));
+          syncStage(self.scroll());
           if (progressBarRef.current) {
             progressBarRef.current.style.transform = `scaleX(${self.progress})`;
           }
-          const idx = Math.round(value);
-          setActiveIndex((prev) => (prev !== idx ? idx : prev));
         },
       });
 
@@ -534,9 +565,6 @@ export default function App() {
               Como chegar
             </a>
           </div>
-          <p className="footer-legal">
-            Responsável técnico: {CLINIC.doctor} · {CLINIC.cro}
-          </p>
         </div>
       </footer>
     </>
@@ -605,15 +633,23 @@ function Specialties({ items, onInspect }) {
         ))}
       </div>
 
-      <div className="cta-row">
-        <div className="doctor-pill">
-          <strong>{CLINIC.doctor}</strong> · {CLINIC.cro}
-        </div>
-        <button type="button" className="btn btn-secondary" onClick={onInspect}>
-          <Rotate3d size={15} />
-          <span>Girar 3D em 360°</span>
-        </button>
-      </div>
+      <button type="button" className="inspect-card" onClick={onInspect}>
+        <img
+          className="inspect-card-thumb"
+          src="/images/protese-360.webp"
+          alt="Prótese dentária em 3D"
+          width="160"
+          height="160"
+          loading="lazy"
+        />
+        <span className="inspect-card-text">
+          <strong>
+            <Rotate3d size={16} aria-hidden="true" />
+            Girar a prótese em 360°
+          </strong>
+          <span>Arraste para ver todos os lados</span>
+        </span>
+      </button>
     </>
   );
 }
@@ -654,7 +690,20 @@ function AboutSection({ chapter }) {
         )}
 
         <div className="team">
-          <h3 className="team-title">Quem cuida de você</h3>
+          <h3 className="team-title">Nossa equipe</h3>
+          <p className="team-text">
+            A Sorri Master tem uma equipe de dentistas. Chame no WhatsApp e veja quem pode cuidar do seu caso.
+          </p>
+          <a
+            className="btn btn-secondary team-cta"
+            href={buildWhatsappUrl('Olá! Gostaria de conhecer os dentistas da Sorri Master que podem me atender.')}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle size={16} />
+            <span>Falar com a equipe no WhatsApp</span>
+          </a>
+          {CLINIC.team.length > 0 && (
           <ul className="team-list">
             {CLINIC.team.map((person) => (
               <li key={person.name} className="team-card">
@@ -673,6 +722,7 @@ function AboutSection({ chapter }) {
               </li>
             ))}
           </ul>
+          )}
         </div>
 
         <div className="location-card">
@@ -723,15 +773,6 @@ function FaqSection({ chapter }) {
     <div className="info-panel faq-panel chapter-animate">
       <div className="faq-intro">
         <SectionHeading chapter={chapter} />
-        <a
-          className="btn btn-secondary faq-cta"
-          href={buildWhatsappUrl('Olá! Tenho uma dúvida sobre os tratamentos da Sorri Master.')}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <MessageCircle size={16} />
-          <span>Perguntar pelo WhatsApp</span>
-        </a>
       </div>
       <div className="faq-list">
         {chapter.faq.map((item) => (
@@ -743,6 +784,15 @@ function FaqSection({ chapter }) {
             <p>{item.a}</p>
           </details>
         ))}
+        <a
+          className="btn btn-secondary faq-cta"
+          href={buildWhatsappUrl('Olá! Tenho uma dúvida sobre os tratamentos da Sorri Master.')}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={16} />
+          <span>Perguntar pelo WhatsApp</span>
+        </a>
       </div>
     </div>
   );

@@ -42,6 +42,29 @@ function smoothstep(t) {
 }
 
 /**
+ * Tamanho do canvas. Ele usa 100lvh no CSS, que não muda quando a barra de endereço
+ * do celular some ou aparece. Medir pelo window.innerHeight fazia o modelo dar um
+ * pulo no primeiro movimento do scroll.
+ */
+function canvasSize(canvas) {
+  return {
+    w: canvas.clientWidth || window.innerWidth,
+    h: canvas.clientHeight || window.innerHeight,
+  };
+}
+
+function collectMaterials(root) {
+  const list = [];
+  root.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m) => {
+      if (m && !list.includes(m)) list.push(m);
+    });
+  });
+  return list;
+}
+
+/**
  * Bright, airy Swiss product-photography light tent baked into a PMREM cubemap.
  * Gives porcelain and champagne titanium realistic studio specular ribbons on a light canvas.
  */
@@ -479,6 +502,9 @@ export class DentalStageScene {
     this.onSlotsUpdate = onSlotsUpdate || (() => {});
     this.disposed = false;
     this.inspectMode = false;
+    this.inspectKey = null;
+    /** Celular: em que ponto do scroll o modelo some antes de uma seção sem 3D (ver setExitFades). */
+    this.exitFades = {};
 
     this.targetProgress = 0;
     this.currentProgress = 0;
@@ -491,8 +517,9 @@ export class DentalStageScene {
       alpha: true,
       powerPreference: 'high-performance',
     });
+    const { w: initialW, h: initialH } = canvasSize(canvas);
     this.renderer.setPixelRatio(targetPixelRatio());
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(initialW, initialH, false);
     this.renderer.toneMapping = THREE.AgXToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -503,7 +530,7 @@ export class DentalStageScene {
 
     this.camera = new THREE.PerspectiveCamera(
       35,
-      window.innerWidth / window.innerHeight,
+      initialW / initialH,
       0.1,
       60
     );
@@ -557,7 +584,7 @@ export class DentalStageScene {
       container.add(custom);
       this.stageRoot.add(container);
 
-      this.slots[key] = { container, proc, custom, hasGLB: false };
+      this.slots[key] = { container, proc, custom, hasGLB: false, materials: null, opacity: 1 };
       this.slotStatus[key] = { mode: 'procedural', label };
     });
 
@@ -668,6 +695,7 @@ export class DentalStageScene {
     slot.custom.visible = true;
     slot.proc.visible = false;
     slot.hasGLB = true;
+    this.resetSlotFade(slot);
     this.slotStatus[slotKey] = { mode: 'glb', label };
     this.onSlotsUpdate({ ...this.slotStatus });
   }
@@ -679,12 +707,64 @@ export class DentalStageScene {
     slot.custom.visible = false;
     slot.proc.visible = true;
     slot.hasGLB = false;
+    this.resetSlotFade(slot);
     this.slotStatus[slotKey] = { mode: 'procedural', label: meta.label };
     this.onSlotsUpdate({ ...this.slotStatus });
   }
 
-  setProgress(progress) {
+  setProgress(progress, { immediate = false } = {}) {
     this.targetProgress = clamp01(progress);
+    if (immediate) this.currentProgress = this.targetProgress;
+  }
+
+  /**
+   * Celular: { índiceDoCapítulo: [início, fim] } em fração do caminho até o capítulo seguinte.
+   * Define quando o modelo some ao chegar numa seção sem 3D, medido pela posição real
+   * da seção seguinte na tela (ver App.jsx).
+   */
+  setExitFades(fades) {
+    this.exitFades = fades || {};
+  }
+
+  /** Volta os materiais de um modelo ao normal e esquece a lista (ela muda quando o .glb troca). */
+  resetSlotFade(slot) {
+    if (slot.materials) this.applySlotOpacity(slot, 1);
+    slot.materials = null;
+    slot.opacity = 1;
+  }
+
+  /** Esmaecimento de verdade (transparência) enquanto um modelo aparece ou some. */
+  applySlotOpacity(slot, w) {
+    if (!slot.materials) {
+      slot.materials = collectMaterials(slot.hasGLB ? slot.custom : slot.proc);
+      slot.materials.forEach((m) => {
+        if (m.userData.baseOpacity === undefined) {
+          m.userData.baseOpacity = m.opacity;
+          m.userData.baseTransparent = m.transparent;
+        }
+      });
+      slot.opacity = -1;
+    }
+    const opacity = w > 0.995 ? 1 : Math.round(w * 100) / 100;
+    if (opacity === slot.opacity) return;
+    slot.opacity = opacity;
+    const fading = opacity < 1;
+    slot.materials.forEach((m) => {
+      const transparent = fading || m.userData.baseTransparent;
+      if (m.transparent !== transparent) {
+        m.transparent = transparent;
+        m.needsUpdate = true;
+      }
+      m.opacity = m.userData.baseOpacity * opacity;
+    });
+  }
+
+  /** Modelo mostrado no giro 360°: o do capítulo atual ou, se ele não tiver 3D, o último antes dele. */
+  modelKeyNear(scaled) {
+    for (let i = Math.min(CHAPTERS.length - 1, Math.round(scaled)); i >= 0; i--) {
+      if (CHAPTERS[i].modelKey) return CHAPTERS[i].modelKey;
+    }
+    return MODEL_SLOTS[0].key;
   }
 
   setInspectMode(enabled) {
@@ -697,6 +777,7 @@ export class DentalStageScene {
       this.camTarget.copy(this.controls.target);
     }
     this.canvas.style.pointerEvents = this.inspectMode ? 'auto' : 'none';
+    this.inspectKey = this.inspectMode ? this.modelKeyNear(this.currentProgress * (CHAPTERS.length - 1)) : null;
     if (this.inspectMode) {
       this.controls.target.copy(this.stageRoot.position);
       this.controls.update();
@@ -710,12 +791,13 @@ export class DentalStageScene {
 
   handleResize() {
     if (this.disposed) return;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const { w, h } = canvasSize(this.canvas);
+    const current = this.renderer.getSize(new THREE.Vector2());
+    if (current.x === w && current.y === h) return;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(targetPixelRatio());
+    this.renderer.setSize(w, h, false);
   }
 
   sampleStage(progress) {
@@ -724,7 +806,9 @@ export class DentalStageScene {
     const scaled = progress * (count - 1);
     const i0 = Math.min(count - 1, Math.floor(scaled));
     const i1 = Math.min(count - 1, i0 + 1);
-    const t = smoothstep(scaled - i0);
+    // Celular: o modelo fica um pouco parado perto de cada capítulo antes de seguir para o próximo
+    const linear = isMobile ? clamp01((scaled - i0 - 0.12) / 0.76) : scaled - i0;
+    const t = smoothstep(linear);
 
     const s0 = CHAPTERS[i0].stage;
     const s1 = CHAPTERS[i1].stage;
@@ -737,6 +821,16 @@ export class DentalStageScene {
     const mPos1 = isMobile && s1.mobile ? s1.mobile.modelPos : s1.modelPos;
     const fov0 = isMobile && s0.mobile ? s0.mobile.fov : s0.fov;
     const fov1 = isMobile && s1.mobile ? s1.mobile.fov : s1.fov;
+
+    // Celular: o modelo novo chega por um lado (swingX) e volta um pouco para o meio da tela
+    let modelX = lerp(mPos0[0], mPos1[0], t);
+    const swingX = isMobile && i1 !== i0 ? s1.mobile?.swingX : undefined;
+    if (swingX !== undefined) {
+      modelX =
+        linear < 0.7
+          ? lerp(mPos0[0], swingX, smoothstep(linear / 0.7))
+          : lerp(swingX, mPos1[0], smoothstep((linear - 0.7) / 0.3));
+    }
 
     return {
       scaled,
@@ -752,7 +846,7 @@ export class DentalStageScene {
       ],
       fov: lerp(fov0, fov1, t),
       modelPos: [
-        lerp(mPos0[0], mPos1[0], t),
+        modelX,
         lerp(mPos0[1], mPos1[1], t),
         lerp(mPos0[2], mPos1[2], t),
       ],
@@ -778,8 +872,15 @@ export class DentalStageScene {
     const weights = Object.fromEntries(MODEL_SLOTS.map((s) => [s.key, 0]));
     const k0 = CHAPTERS[i0].modelKey;
     const k1 = CHAPTERS[i1].modelKey;
-    if (k0 === k1) {
+    // Saindo para uma seção sem 3D: o modelo só esmaece, sem encolher e cair como na troca de modelos
+    this.fadingOut = Boolean(k0 && !k1) && !this.inspectMode;
+    if (this.inspectMode && this.inspectKey) {
+      weights[this.inspectKey] = 1;
+    } else if (k0 === k1) {
       if (k0) weights[k0] = 1;
+    } else if (k0 && !k1 && this.exitFades[i0] && isMobileViewport()) {
+      const [start, end] = this.exitFades[i0];
+      weights[k0] = 1 - smoothstep((t - start) / Math.max(0.01, end - start));
     } else {
       // Saindo para uma seção sem 3D, o modelo some mais cedo para não ficar por cima do texto novo
       const fadeStart = k1 ? 0.35 : 0.05;
@@ -840,11 +941,12 @@ export class DentalStageScene {
       const active = w > 0.005;
       slot.container.visible = active;
       if (!active) return;
+      this.applySlotOpacity(slot, w);
 
-      const s = lerp(0.55, 1.0, w);
-      slot.container.scale.setScalar(s);
-      slot.container.position.y = lerp(-0.45, 0.0, w);
-      slot.container.rotation.y = lerp(0.85, 0.0, w);
+      const soft = this.fadingOut;
+      slot.container.scale.setScalar(lerp(soft ? 0.9 : 0.55, 1.0, w));
+      slot.container.position.y = lerp(soft ? -0.12 : -0.45, 0.0, w);
+      slot.container.rotation.y = lerp(soft ? 0.25 : 0.85, 0.0, w);
     });
 
     // Exploded view animation for Implante (Chapter 1 -> Chapter 2)

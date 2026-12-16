@@ -470,22 +470,59 @@ body {
   color: var(--ink-soft);
 }
 
-.doctor-pill {
-  display: inline-flex;
+.inspect-card {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background: var(--surface-strong);
-  border: 1px solid var(--line);
-  font-size: 0.82rem;
-  color: var(--ink-soft);
+  gap: 14px;
   width: fit-content;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 8px 20px 8px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease;
 }
 
-.doctor-pill strong {
-  color: var(--ink);
+.inspect-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(166, 124, 70, 0.5);
+}
+
+.inspect-card-thumb {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 12px;
+  object-fit: contain;
+  background: radial-gradient(circle at 50% 40%, #ffffff, #efe8dc);
+}
+
+.inspect-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.inspect-card-text strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
   font-weight: 600;
+}
+
+.inspect-card-text strong svg {
+  color: var(--accent);
+}
+
+.inspect-card-text > span {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
 }
 
 /* Closing Consultation Panel (High-contrast obsidian anchor on light ground) */
@@ -1140,6 +1177,17 @@ html.is-inspecting body {
   color: var(--ink);
 }
 
+.team-text {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.team-cta {
+  margin-top: 16px;
+}
+
 .team-list {
   list-style: none;
   display: grid;
@@ -1343,14 +1391,6 @@ html.is-inspecting body {
   text-decoration: underline;
 }
 
-.footer-legal {
-  grid-column: 1 / -1;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-  font-size: 0.78rem;
-  color: var(--ink-muted);
-}
-
 /* Botão fixo de WhatsApp (só no celular) */
 .floating-whatsapp {
   display: none;
@@ -1505,9 +1545,9 @@ html.is-inspecting body {
     grid-template-columns: 1fr;
   }
 
-  .doctor-pill {
+  .inspect-card {
     width: 100%;
-    justify-content: center;
+    background: rgba(255, 255, 255, 0.7);
   }
 
   .faq-cta {

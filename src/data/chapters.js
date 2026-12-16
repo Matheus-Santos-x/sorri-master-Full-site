@@ -4,8 +4,6 @@ export const MOBILE_BREAKPOINT = 960;
 export const CLINIC = {
   name: 'Sorri Master',
   subtitle: 'Odontologia Avançada',
-  doctor: 'Dr. João Pedro Dias',
-  cro: 'CROSP 132.965',
   address: 'Rua Geraldo Pereira de Barros, 711 — Centro',
   city: 'Lençóis Paulista, SP',
   cep: '18680-020',
@@ -14,18 +12,13 @@ export const CLINIC = {
   instagramHandle: '@sorri.master',
   instagramUrl: 'https://www.instagram.com/sorri.master/',
   /**
-   * Equipe mostrada em "Quem somos". Para incluir alguém, copie um bloco { ... }.
-   * photo: suba a foto em public/images/ e coloque o caminho, por exemplo
-   * '/images/dr-joao-pedro.jpg'. Com null, aparecem as iniciais no lugar da foto.
+   * Dentistas mostrados em "Quem somos", embaixo do botão "Falar com a equipe".
+   * Vazio ([]) = só aparece o convite para chamar a equipe no WhatsApp, sem nomes.
+   * Para mostrar alguém, coloque um bloco assim:
+   *   { name: 'Dra. Fulana', role: 'Ortodontia', cro: 'CROSP 000.000', photo: '/images/fulana.jpg' },
+   * (suba a foto em public/images/; com photo: null aparecem as iniciais).
    */
-  team: [
-    {
-      name: 'Dr. João Pedro Dias',
-      role: 'Cirurgião-dentista · Responsável técnico',
-      cro: 'CROSP 132.965',
-      photo: null,
-    },
-  ],
+  team: [],
   /**
    * Vídeo da clínica em "Quem somos". Suba o arquivo em public/videos/ e preencha, por exemplo:
    * aboutVideo: { src: '/videos/clinica.mp4', poster: '/images/clinica.jpg', aspect: '16 / 9' },
@@ -47,7 +40,11 @@ export const MODEL_SLOTS = [
   { key: 'protese', label: 'Prótese & Reabilitação', file: 'protese.glb', fitSize: 2.25 },
 ];
 
-/** Tamanho dos modelos no celular (1 = igual ao computador). Eles ficam no canto, por trás dos textos. */
+/**
+ * Tamanho dos modelos no celular (1 = igual ao computador). Eles passam por trás dos textos.
+ * A posição de cada um no celular fica em stage.mobile de cada capítulo: modelPos[0] é o lado
+ * (negativo = esquerda, positivo = direita, 0 = meio) e swingX é até onde ele vai antes de voltar.
+ */
 export const MOBILE_MODEL_SCALE = 0.95;
 
 export const CHAPTERS = [
@@ -79,7 +76,7 @@ export const CHAPTERS = [
         cameraPos: [0, 0.2, 8.0],
         cameraTarget: [0, -0.2, 0],
         fov: 40,
-        modelPos: [0.92, 0.62, 0],
+        modelPos: [0.5, 0.62, 0],
       },
     },
   },
@@ -124,7 +121,7 @@ export const CHAPTERS = [
         cameraPos: [0, 0.2, 8.0],
         cameraTarget: [0, -0.2, 0],
         fov: 40,
-        modelPos: [0.98, 0.7, 0],
+        modelPos: [0.38, 0.7, 0],
       },
     },
   },
@@ -164,7 +161,8 @@ export const CHAPTERS = [
         cameraPos: [0, 0.2, 8.0],
         cameraTarget: [0, -0.2, 0],
         fov: 40,
-        modelPos: [-0.95, 0.85, 0],
+        modelPos: [-0.2, 0.85, 0],
+        swingX: -0.6, // chega pela esquerda e volta para perto do meio
       },
     },
   },
@@ -178,8 +176,8 @@ export const CHAPTERS = [
     themeGlow: 'rgba(182, 145, 88, 0.16)',
     eyebrow: 'Capítulo 04 · Próteses, Ortodontia & Prevenção',
     title: 'Reabilitação oral completa sob o mesmo padrão clínico.',
-    body: 'Sob responsabilidade técnica do Dr. João Pedro Dias (CROSP 132.965), reunimos próteses personalizadas, ortodontia, endodontia e prevenção em um atendimento pontual e acolhedor.',
-    bodyMobile: 'Próteses, ortodontia, canal e prevenção sob responsabilidade técnica do Dr. João Pedro Dias (CROSP 132.965).',
+    body: 'Reunimos próteses personalizadas, ortodontia, endodontia e prevenção em um atendimento pontual e acolhedor, com o mesmo cuidado em cada etapa.',
+    bodyMobile: 'Próteses, ortodontia, canal e prevenção no mesmo lugar, com o mesmo cuidado.',
     align: 'left',
     specialties: [
       { name: 'Próteses & Reabilitação', desc: 'Reconstrução funcional e estética com conforto diário.' },
@@ -198,7 +196,8 @@ export const CHAPTERS = [
         cameraPos: [0, 0.2, 8.0],
         cameraTarget: [0, -0.2, 0],
         fov: 40,
-        modelPos: [0.85, 0.9, 0],
+        modelPos: [0.2, 0.9, 0],
+        swingX: 0.6, // chega pela direita e volta para perto do meio
       },
     },
   },
@@ -212,7 +211,7 @@ export const CHAPTERS = [
     themeGlow: 'rgba(182, 145, 88, 0.13)',
     eyebrow: 'Capítulo 05 · Quem somos',
     title: 'Cuidado próximo, com padrão de odontologia avançada.',
-    body: 'A Sorri Master fica no Centro de Lençóis Paulista e tem como responsável técnico o Dr. João Pedro Dias. Implantes, lentes de contato dental, próteses, ortodontia, canal e prevenção são feitos no mesmo lugar, com planejamento antes de cada etapa.',
+    body: 'A Sorri Master fica no Centro de Lençóis Paulista. Implantes, lentes de contato dental, próteses, ortodontia, canal e prevenção são feitos no mesmo lugar, por uma equipe de dentistas, com planejamento antes de cada etapa.',
     align: 'center',
     values: [
       {

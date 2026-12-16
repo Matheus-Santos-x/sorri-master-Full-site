@@ -8,7 +8,9 @@ Pensado primeiro para o celular.
 | O que | Arquivo |
 |---|---|
 | Textos de todas as seções, perguntas frequentes, telefone, endereço | `src/data/chapters.js` |
-| Foto do Dr. João Pedro na seção "Quem somos" | suba a foto em `public/images/` e preencha `doctorPhoto` em `src/data/chapters.js` |
+| Dentistas, fotos e vídeo em "Quem somos" (hoje só aparece o convite para chamar a equipe) | `team` e `aboutVideo` em `src/data/chapters.js`; fotos e vídeos em `public/images/` e `public/videos/` |
+| Posição dos modelos 3D no celular | `stage.mobile` de cada capítulo em `src/data/chapters.js` (`modelPos` e `swingX`) |
+| Foto da prótese no botão "Girar em 360°" | `public/images/protese-360.webp` |
 | Visual (cores, tamanhos, layout de celular) | `src/styles.css` |
 | Cena 3D (câmera, luz, modelos) | `src/scene/DentalStageScene.js` |
 
