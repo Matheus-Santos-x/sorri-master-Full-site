@@ -1,23 +1,47 @@
-# Sorri Master — Odontologia Avançada (3D Scrollytelling)
+# Sorri Master — Odontologia Avançada (site 3D)
 
-Site 3D estilo Apple com estética clara minimalista, construído com **React + Vite + Three.js + GSAP ScrollTrigger + Lenis**.
+Site com scroll 3D, feito com **React + Vite + Three.js + GSAP ScrollTrigger + Lenis**.
+Pensado primeiro para o celular.
 
-## Como adicionar seus modelos `.glb` do Tripo Studio
-1. Exporte os 3 modelos no Tripo Studio em formato **`.glb`** (com PBR ativado).
-2. Salve na pasta `public/models/` com exatamente estes nomes:
-   - `public/models/implante.glb`
-   - `public/models/lentes.glb`
-   - `public/models/protese.glb`
-3. O site detecta e substitui automaticamente os modelos procedurais pelos seus `.glb`.
-   *(Você também pode clicar no botão `.GLB` no topo da página para testar arquivos ao vivo no navegador.)*
+## Onde mudar cada coisa
+
+| O que | Arquivo |
+|---|---|
+| Textos de todas as seções, perguntas frequentes, telefone, endereço | `src/data/chapters.js` |
+| Foto do Dr. João Pedro na seção "Quem somos" | suba a foto em `public/images/` e preencha `doctorPhoto` em `src/data/chapters.js` |
+| Visual (cores, tamanhos, layout de celular) | `src/styles.css` |
+| Cena 3D (câmera, luz, modelos) | `src/scene/DentalStageScene.js` |
+
+## Modelos 3D (`public/models/`)
+
+| Arquivo | Usado em |
+|---|---|
+| `implante.glb`, `lentes.glb`, `protese.glb` | computador |
+| `implante-mobile.glb`, `lentes-mobile.glb`, `protese-mobile.glb` | celular (versões mais leves) |
+
+Os arquivos são comprimidos com **meshopt**, e o site já tem o decodificador ligado.
+Se um arquivo não existir, o site mostra o modelo 3D feito em código no lugar.
+
+A Cloudflare só aceita arquivos de até **25 MB**. Para comprimir um modelo novo do Tripo:
+
+```bash
+npx @gltf-transform/cli optimize original.glb implante.glb --compress meshopt --texture-compress false
+```
+
+Para a versão de celular, acrescente `--texture-size 2048 --simplify-error 0.0003` e salve como `implante-mobile.glb`.
+
+Para testar um `.glb` no navegador sem publicar, abra o site com `?modelos` no fim do endereço
+(por exemplo `https://seusite.com/?modelos`) e use o botão **.GLB** no topo.
 
 ## Rodar localmente
+
 ```bash
 npm install
 npm run dev
 ```
 
 ## Publicar na Cloudflare Pages (via GitHub)
+
 - **Framework preset:** Vite
 - **Build command:** `npm run build`
 - **Build output directory:** `dist`

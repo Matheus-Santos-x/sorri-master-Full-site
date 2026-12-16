@@ -1,7 +1,32 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CHAPTERS, MODEL_SLOTS } from '../data/chapters.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { CHAPTERS, MODEL_SLOTS, MOBILE_BREAKPOINT, MOBILE_MODEL_SCALE } from '../data/chapters.js';
+
+function isMobileViewport() {
+  return window.innerWidth < MOBILE_BREAKPOINT;
+}
+
+/** Celular: no máximo 1.5x de densidade de pixels (economiza bateria e GPU). */
+function targetPixelRatio() {
+  return Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.5 : 2);
+}
+
+function disposeObject(root) {
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.geometry?.dispose();
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    mats.forEach((m) => {
+      if (!m) return;
+      Object.values(m).forEach((v) => {
+        if (v && v.isTexture) v.dispose();
+      });
+      m.dispose();
+    });
+  });
+}
 
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -466,7 +491,7 @@ export class DentalStageScene {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(targetPixelRatio());
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.AgXToneMapping;
     this.renderer.toneMappingExposure = 1.04;
@@ -537,6 +562,8 @@ export class DentalStageScene {
     });
 
     this.gltfLoader = new GLTFLoader();
+    // Os .glb em public/models/ são comprimidos com meshopt e precisam deste decodificador.
+    this.gltfLoader.setMeshoptDecoder(MeshoptDecoder);
     this.camPos = new THREE.Vector3(0, 0.3, 6.2);
     this.camTarget = new THREE.Vector3(-0.85, 0, 0);
     this.clock = new THREE.Clock();
@@ -552,16 +579,28 @@ export class DentalStageScene {
     this.rafId = requestAnimationFrame(this.animate.bind(this));
   }
 
+  /**
+   * Procura os .glb em public/models/. No celular tenta primeiro a versão leve
+   * (implante-mobile.glb etc.) e, se ela não existir, usa a versão normal.
+   * Carrega um modelo por vez, na ordem em que aparecem na página.
+   */
   async autoDetectGLBs() {
+    const mobile = isMobileViewport();
     for (const slot of MODEL_SLOTS) {
-      const url = `/models/${slot.file}`;
-      try {
-        const res = await fetch(url, { method: 'HEAD' });
-        if (res.ok) {
-          await this.loadGLBUrl(slot.key, url, slot.file);
+      const candidates = mobile ? [slot.file.replace(/\.glb$/, '-mobile.glb'), slot.file] : [slot.file];
+      for (const file of candidates) {
+        if (this.disposed) return;
+        const url = `/models/${file}`;
+        try {
+          const res = await fetch(url, { method: 'HEAD' });
+          const type = res.headers.get('content-type') || '';
+          // Servidores com fallback de SPA respondem 200 com HTML para arquivos que não existem.
+          if (!res.ok || type.includes('text/html')) continue;
+          await this.loadGLBUrl(slot.key, url, file);
+          break;
+        } catch (err) {
+          console.warn(`Não foi possível carregar ${url}:`, err);
         }
-      } catch {
-        // Keep procedural studio model active until user adds the .glb
       }
     }
   }
@@ -571,6 +610,11 @@ export class DentalStageScene {
       this.gltfLoader.load(
         url,
         (gltf) => {
+          if (this.disposed) {
+            disposeObject(gltf.scene);
+            resolve(gltf);
+            return;
+          }
           this.mountCustomModel(slotKey, gltf.scene, label);
           resolve(gltf);
         },
@@ -594,7 +638,9 @@ export class DentalStageScene {
     if (!slot) return;
 
     while (slot.custom.children.length > 0) {
-      slot.custom.remove(slot.custom.children[0]);
+      const old = slot.custom.children[0];
+      slot.custom.remove(old);
+      disposeObject(old);
     }
 
     // Center and normalize bounding box to studio showcase scale
@@ -602,7 +648,8 @@ export class DentalStageScene {
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const scale = 2.9 / maxDim;
+    const fitSize = MODEL_SLOTS.find((m) => m.key === slotKey)?.fitSize ?? 2.9;
+    const scale = fitSize / maxDim;
 
     modelScene.scale.setScalar(scale);
     modelScene.position.sub(center.multiplyScalar(scale));
@@ -641,8 +688,14 @@ export class DentalStageScene {
   }
 
   setInspectMode(enabled) {
+    const wasInspecting = this.inspectMode;
     this.inspectMode = Boolean(enabled);
     this.controls.enabled = this.inspectMode;
+    if (wasInspecting && !this.inspectMode) {
+      // Volta suavemente da posição do giro 360° para a câmera do scroll, sem salto.
+      this.camPos.copy(this.camera.position);
+      this.camTarget.copy(this.controls.target);
+    }
     this.canvas.style.pointerEvents = this.inspectMode ? 'auto' : 'none';
     if (this.inspectMode) {
       this.controls.target.copy(this.stageRoot.position);
@@ -662,11 +715,11 @@ export class DentalStageScene {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(targetPixelRatio());
   }
 
   sampleStage(progress) {
-    const isMobile = window.innerWidth < 900;
+    const isMobile = isMobileViewport();
     const count = CHAPTERS.length;
     const scaled = progress * (count - 1);
     const i0 = Math.min(count - 1, Math.floor(scaled));
@@ -713,18 +766,25 @@ export class DentalStageScene {
   }
 
   /**
-   * Computes smooth reversible 0..1 visibility weights for the 3 procedure models
-   * across the 5 chapters (scaled 0..4):
-   * - implante: Chapters 0 & 1 (fades out cleanly between 1.35 and 1.75)
-   * - lentes:   Chapter 2      (fades in 1.55..1.95, fades out 2.35..2.75)
-   * - protese:  Chapters 3 & 4 (fades in 2.55..2.95)
+   * Pesos de visibilidade (0..1) de cada modelo, a partir do modelKey de cada capítulo.
+   * Entre dois capítulos com modelos diferentes, o primeiro some e o segundo aparece
+   * logo depois, sem os dois ficarem sobrepostos.
    */
   computeModelWeights(scaled) {
-    const wImplante = 1 - smoothstep((scaled - 1.35) / 0.42);
-    const wLentes =
-      smoothstep((scaled - 1.52) / 0.42) * (1 - smoothstep((scaled - 2.35) / 0.42));
-    const wProtese = smoothstep((scaled - 2.52) / 0.42);
-    return { implante: wImplante, lentes: wLentes, protese: wProtese };
+    const count = CHAPTERS.length;
+    const i0 = Math.max(0, Math.min(count - 1, Math.floor(scaled)));
+    const i1 = Math.min(count - 1, i0 + 1);
+    const t = scaled - i0;
+    const weights = Object.fromEntries(MODEL_SLOTS.map((s) => [s.key, 0]));
+    const k0 = CHAPTERS[i0].modelKey;
+    const k1 = CHAPTERS[i1].modelKey;
+    if (k0 === k1) {
+      weights[k0] = 1;
+    } else {
+      weights[k0] = 1 - smoothstep((t - 0.35) / 0.42);
+      weights[k1] = smoothstep((t - 0.52) / 0.42);
+    }
+    return weights;
   }
 
   animate() {
@@ -747,6 +807,7 @@ export class DentalStageScene {
     const idleSpin = this.inspectMode ? 0 : Math.sin(elapsed * 0.55) * 0.07;
 
     this.stageRoot.position.set(st.modelPos[0], st.modelPos[1] + floatY, st.modelPos[2]);
+    this.stageRoot.scale.setScalar(isMobileViewport() ? MOBILE_MODEL_SCALE : 1);
 
     if (!this.inspectMode) {
       this.stageRoot.rotation.set(
@@ -821,6 +882,7 @@ export class DentalStageScene {
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('pointermove', this._onPointerMove);
     this.controls.dispose();
+    disposeObject(this.scene);
     this.envTexture.dispose();
     this.renderer.dispose();
   }

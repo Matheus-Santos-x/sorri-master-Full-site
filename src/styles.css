@@ -60,6 +60,7 @@ body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100lvh;
   z-index: 1;
   pointer-events: none;
 }
@@ -273,6 +274,7 @@ body {
 
 .chapter {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: center;
   padding: 112px 0 80px;
@@ -821,16 +823,399 @@ body {
   color: var(--ink-muted);
 }
 
-/* Responsive */
-@media (max-width: 960px) {
-  .nav-links,
+/* Foco visível para quem navega pelo teclado */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+html.is-inspecting,
+html.is-inspecting body {
+  overflow: hidden;
+}
+
+.btn-small {
+  padding: 7px 14px;
+  font-size: 0.78rem;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.closing-panel .chapter-title,
+.closing-panel .chapter-body {
+  margin-top: 14px;
+}
+
+.clinic-meta-row a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.glb-drawer-error {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #9a3b2f;
+}
+
+.inspect-hint-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .inspect-hint-desktop {
+    display: none;
+  }
+
+  .inspect-hint-touch {
+    display: inline;
+  }
+}
+
+/* Quem somos */
+.doctor-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+}
+
+.doctor-photo,
+.doctor-monogram {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.doctor-photo {
+  object-fit: cover;
+}
+
+.doctor-monogram {
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(166, 124, 70, 0.45);
+  background: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.doctor-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.doctor-card strong {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.doctor-card span {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.values-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.values-list li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.values-list li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.values-list h3 {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.values-list p {
+  margin-top: 4px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* Como funciona */
+.steps-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 14px;
+  padding: 12px 0;
+  position: relative;
+}
+
+/* Linha que liga um passo ao próximo */
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 19.5px;
+  top: 52px;
+  bottom: -4px;
+  width: 1px;
+  background: rgba(166, 124, 70, 0.35);
+}
+
+.step-number {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  border: 1px solid rgba(166, 124, 70, 0.45);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.step h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 8px;
+}
+
+.step p {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  max-width: 46ch;
+}
+
+/* Dúvidas frequentes */
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faq-item {
+  border-radius: var(--radius-md);
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  transition: border-color 0.25s ease;
+}
+
+.faq-item[open] {
+  border-color: rgba(166, 124, 70, 0.45);
+}
+
+.faq-item summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  min-height: 52px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-icon {
+  flex-shrink: 0;
+  color: var(--accent);
+  transition: transform 0.25s ease;
+}
+
+.faq-item[open] .faq-icon {
+  transform: rotate(45deg);
+}
+
+.faq-item p {
+  padding: 0 18px 16px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.faq-cta {
+  width: fit-content;
+  margin-top: 6px;
+}
+
+/* Rodapé */
+.site-footer {
+  position: relative;
+  z-index: 10;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 40px 0 calc(40px + env(safe-area-inset-bottom));
+}
+
+.footer-inner {
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr 1fr;
+  gap: 24px 40px;
+  align-items: start;
+}
+
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.footer-sub {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.footer-address {
+  font-style: normal;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-links a {
+  font-size: 0.88rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.footer-legal {
+  grid-column: 1 / -1;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+/* Botão fixo de WhatsApp (só no celular) */
+.floating-whatsapp {
+  display: none;
+}
+
+/* Telas médias: o menu com todas as seções não cabe */
+@media (max-width: 1180px) {
+  .nav-links {
+    display: none;
+  }
+}
+
+/* Celular e tablet (mesmo valor de MOBILE_BREAKPOINT em src/data/chapters.js) */
+@media (max-width: 959px) {
+  :root {
+    --wrap: calc(100vw - 32px);
+  }
+
   .chapter-rail {
     display: none;
   }
 
+  .site-header {
+    padding: 10px 0;
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+
+  .header-inner {
+    gap: 10px;
+  }
+
+  .brand {
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-name {
+    font-size: 1.18rem;
+  }
+
+  .brand-sub {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .btn-360 {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .btn-360-label {
+    display: none;
+  }
+
+  .btn-header-cta {
+    padding: 10px 16px;
+    font-size: 0.84rem;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  .btn-360,
+  .btn-small {
+    min-height: 0;
+  }
+
+  /* O cartão de texto fica embaixo e o modelo 3D aparece em cima */
   .chapter {
     align-items: flex-end;
-    padding: 96px 0 44px;
+    padding: calc(80px + env(safe-area-inset-top)) 0 calc(92px + env(safe-area-inset-bottom));
+  }
+
+  /* Espaço livre no topo de cada seção, onde o modelo 3D aparece */
+  .chapter {
+    padding-top: 46svh;
+  }
+
+  .chapter--hero {
+    padding-top: 44svh;
   }
 
   .chapter-grid,
@@ -844,25 +1229,137 @@ body {
   }
 
   .chapter-card {
-    background: rgba(247, 245, 240, 0.82);
+    gap: 16px;
+    background: rgba(247, 245, 240, 0.86);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     border: 1px solid rgba(255, 255, 255, 0.9);
     border-radius: var(--radius-lg);
-    padding: 24px;
+    padding: 22px 20px;
     box-shadow: 0 16px 40px rgba(21, 24, 30, 0.08);
+  }
+
+  .chapter-title {
+    font-size: clamp(2.05rem, 9vw, 2.7rem);
+    line-height: 1.06;
+  }
+
+  .hero-title {
+    font-size: clamp(2.3rem, 10.5vw, 3rem);
+  }
+
+  .chapter-body {
+    font-size: 0.98rem;
+    line-height: 1.62;
+  }
+
+  .eyebrow {
+    font-size: 0.66rem;
+  }
+
+  .cta-row .btn {
+    flex: 1 1 auto;
+  }
+
+  .metrics-row {
+    gap: 24px;
+    margin-top: 6px;
+    padding-top: 16px;
+  }
+
+  .metric-value {
+    font-size: 1.7rem;
+  }
+
+  .scroll-cue {
+    display: none;
+  }
+
+  .callout-card {
+    padding: 14px 16px;
   }
 
   .specialties-grid {
     grid-template-columns: 1fr;
   }
 
+  .doctor-pill {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .faq-cta {
+    width: 100%;
+  }
+
   .closing-panel {
     grid-template-columns: 1fr;
     gap: 24px;
+    padding: 26px 20px;
   }
 
-  .header-actions .btn-primary {
+  .closing-panel .chapter-title {
+    font-size: clamp(2rem, 8.5vw, 2.5rem);
+  }
+
+  /* Evita o zoom automático do iPhone ao tocar nos campos */
+  .field input,
+  .field select {
+    font-size: 16px;
+    min-height: 48px;
+  }
+
+  .glb-drawer {
+    top: calc(68px + env(safe-area-inset-top));
+    right: 16px;
+  }
+
+  .inspect-banner {
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    white-space: nowrap;
+  }
+
+  .footer-inner {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .floating-whatsapp {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 38;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 14px 34px rgba(21, 24, 30, 0.28);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .floating-whatsapp svg {
+    color: #d4b483;
+  }
+
+  .floating-whatsapp.is-hidden {
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-sub {
+    display: none;
+  }
+
+  .btn-header-cta svg {
     display: none;
   }
 }
@@ -872,7 +1369,9 @@ body {
   .ambient-wash,
   .btn,
   .callout-card,
-  .specialty-card {
+  .specialty-card,
+  .faq-icon,
+  .floating-whatsapp {
     transition: none;
   }
 }

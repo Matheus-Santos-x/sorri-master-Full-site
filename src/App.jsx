@@ -9,22 +9,73 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Plus,
   RotateCcw,
   Rotate3d,
   Upload,
   X,
 } from 'lucide-react';
-import { CHAPTERS, CLINIC, MODEL_SLOTS } from './data/chapters.js';
+import { CHAPTERS, CLINIC, MODEL_SLOTS, MOBILE_BREAKPOINT } from './data/chapters.js';
 import { DentalStageScene } from './scene/DentalStageScene.js';
 
 gsap.registerPlugin(ScrollTrigger);
+
+/**
+ * O painel ".GLB" é uma ferramenta para testar modelos do Tripo.
+ * Visitantes não veem; ele aparece no `npm run dev` ou abrindo o site com ?modelos no fim do endereço.
+ */
+const SHOW_MODEL_TOOLS =
+  import.meta.env.DEV ||
+  (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('modelos'));
+
+const TREATMENTS = [
+  'Implantes Dentários',
+  'Lentes de Contato Dental & Estética',
+  'Próteses & Reabilitação Oral',
+  'Ortodontia',
+  'Canal (Endodontia)',
+  'Avaliação Geral / Prevenção',
+];
 
 function buildWhatsappUrl(message) {
   return `https://wa.me/${CLINIC.whatsappDigits}?text=${encodeURIComponent(message)}`;
 }
 
+const DEFAULT_WHATSAPP_MESSAGE = 'Olá! Vi o site da Sorri Master e gostaria de agendar uma avaliação.';
+
+/**
+ * Converte a posição do scroll em um valor contínuo de 0 até (capítulos - 1),
+ * usando a posição real de cada seção. Assim, seções de alturas diferentes
+ * (como as Dúvidas, que crescem quando abertas) continuam sincronizadas com o 3D.
+ */
+function stageValueAt(anchors, reference) {
+  const last = anchors.length - 1;
+  if (!anchors.length || reference <= anchors[0]) return 0;
+  for (let i = 0; i < last; i++) {
+    if (reference < anchors[i + 1]) {
+      const span = anchors[i + 1] - anchors[i] || 1;
+      return i + (reference - anchors[i]) / span;
+    }
+  }
+  return last;
+}
+
+/**
+ * Ponto de cada seção em que o 3D já mostra o modelo dela.
+ * Computador: o centro da seção. Celular: o topo da seção, porque ali fica o espaço
+ * livre onde o modelo aparece antes do cartão de texto subir.
+ */
+function sectionAnchor(el) {
+  const rect = el.getBoundingClientRect();
+  const top = rect.top + window.scrollY;
+  const vh = window.innerHeight;
+  if (window.innerWidth < MOBILE_BREAKPOINT) return top + vh * 0.2;
+  return top + Math.min(rect.height, vh) / 2;
+}
+
 export default function App() {
   const canvasRef = useRef(null);
+  const mainRef = useRef(null);
   const sceneRef = useRef(null);
   const lenisRef = useRef(null);
   const progressBarRef = useRef(null);
@@ -32,22 +83,22 @@ export default function App() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [inspectMode, setInspectMode] = useState(false);
   const [glbDrawerOpen, setGlbDrawerOpen] = useState(false);
+  const [glbError, setGlbError] = useState('');
   const [slotStatus, setSlotStatus] = useState(() =>
     Object.fromEntries(MODEL_SLOTS.map((s) => [s.key, { mode: 'procedural', label: s.label }]))
   );
 
-  // Quick WhatsApp booking state
   const [patientName, setPatientName] = useState('');
-  const [treatment, setTreatment] = useState('Implantes Dentários');
+  const [treatment, setTreatment] = useState(TREATMENTS[0]);
 
-  // Update body background + ambient studio wash smoothly on chapter change
+  // Cor de fundo e brilho ambiente acompanham o capítulo atual
   useEffect(() => {
     const ch = CHAPTERS[activeIndex] || CHAPTERS[0];
     document.body.style.backgroundColor = ch.themeBg;
     document.documentElement.style.setProperty('--glow', ch.themeGlow);
   }, [activeIndex]);
 
-  // Mount persistent 3D world + Lenis + GSAP ScrollTrigger conductor
+  // Cena 3D + Lenis + ScrollTrigger
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -75,24 +126,31 @@ export default function App() {
       gsap.ticker.lagSmoothing(0);
     }
 
+    const sections = CHAPTERS.map((ch) => document.getElementById(ch.id));
+    let anchors = [];
+    const measure = () => {
+      anchors = sections.map((el) => (el ? sectionAnchor(el) : 0));
+    };
+    measure();
+    ScrollTrigger.addEventListener('refresh', measure);
+
     const ctx = gsap.context(() => {
-      // Master reversible scroll conductor (0 -> 1 across entire document)
       ScrollTrigger.create({
         trigger: document.documentElement,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: true,
         onUpdate: (self) => {
-          stage.setProgress(self.progress);
+          const value = stageValueAt(anchors, self.scroll() + window.innerHeight / 2);
+          stage.setProgress(value / (CHAPTERS.length - 1));
           if (progressBarRef.current) {
             progressBarRef.current.style.transform = `scaleX(${self.progress})`;
           }
-          const idx = Math.round(self.progress * (CHAPTERS.length - 1));
+          const idx = Math.round(value);
           setActiveIndex((prev) => (prev !== idx ? idx : prev));
         },
       });
 
-      // Subtle luxury editorial reveals per chapter
+      // Entrada suave dos textos de cada capítulo
       if (!reduceMotion) {
         gsap.utils.toArray('.chapter-animate').forEach((el) => {
           gsap.fromTo(
@@ -105,7 +163,7 @@ export default function App() {
               ease: 'power3.out',
               scrollTrigger: {
                 trigger: el,
-                start: 'top 82%',
+                start: 'top 88%',
                 toggleActions: 'play none none reverse',
               },
             }
@@ -113,6 +171,14 @@ export default function App() {
         });
       }
     });
+
+    // Quando a altura da página muda (fontes carregando, pergunta aberta...), recalcula o scroll
+    let refreshTimer = 0;
+    const resizeObserver = new ResizeObserver(() => {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 120);
+    });
+    if (mainRef.current) resizeObserver.observe(mainRef.current);
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -124,20 +190,26 @@ export default function App() {
 
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      resizeObserver.disconnect();
+      clearTimeout(refreshTimer);
+      ScrollTrigger.removeEventListener('refresh', measure);
       ctx.revert();
       if (tickerFn) gsap.ticker.remove(tickerFn);
       if (lenis) lenis.destroy();
+      lenisRef.current = null;
       stage.dispose();
     };
   }, []);
 
-  // Sync interactive 360° Inspect Mode with Three.js OrbitControls & Lenis
+  // Modo 360°: libera o giro do modelo e trava o scroll da página
   useEffect(() => {
     sceneRef.current?.setInspectMode(inspectMode);
     if (inspectMode) {
       lenisRef.current?.stop();
+      document.documentElement.classList.add('is-inspecting');
     } else {
       lenisRef.current?.start();
+      document.documentElement.classList.remove('is-inspecting');
     }
   }, [inspectMode]);
 
@@ -154,24 +226,30 @@ export default function App() {
 
   const handleGLBUpload = async (slotKey, e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file || !sceneRef.current) return;
+    setGlbError('');
     try {
       await sceneRef.current.loadGLBFile(slotKey, file);
     } catch (err) {
       console.error('Erro ao carregar GLB:', err);
+      setGlbError(`Não foi possível abrir ${file.name}. Confira se é um arquivo .glb válido.`);
     }
-    e.target.value = '';
   };
 
   const handleBookingSubmit = (e) => {
     e.preventDefault();
-    const greeting = patientName.trim()
-      ? `Olá! Me chamo ${patientName.trim()} e gostaria de agendar uma avaliação para ${treatment} na Sorri Master.`
+    const name = patientName.trim();
+    const message = name
+      ? `Olá! Me chamo ${name} e gostaria de agendar uma avaliação para ${treatment} na Sorri Master.`
       : `Olá! Gostaria de agendar uma avaliação para ${treatment} na Sorri Master.`;
-    window.open(buildWhatsappUrl(greeting), '_blank', 'noopener,noreferrer');
+    window.open(buildWhatsappUrl(message), '_blank', 'noopener,noreferrer');
   };
 
   const activeChapter = CHAPTERS[activeIndex] || CHAPTERS[0];
+  // A abertura e o agendamento já têm o próprio botão de WhatsApp
+  const hideFloatingCta = activeChapter.layout === 'hero' || activeChapter.layout === 'closing' || inspectMode;
+  const navChapters = CHAPTERS.filter((ch) => ch.nav !== false);
 
   return (
     <>
@@ -184,7 +262,6 @@ export default function App() {
         aria-label="Visualização 3D interativa dos procedimentos da Sorri Master"
       />
 
-      {/* Minimalist Fixed Header */}
       <header className="site-header">
         <div className="header-inner">
           <a
@@ -202,12 +279,12 @@ export default function App() {
             </span>
           </a>
 
-          <nav className="nav-links" aria-label="Navegação por capítulos">
-            {CHAPTERS.map((ch, idx) => (
+          <nav className="nav-links" aria-label="Seções do site">
+            {navChapters.map((ch) => (
               <button
                 key={ch.id}
                 type="button"
-                className={`nav-link ${activeIndex === idx ? 'is-active' : ''}`}
+                className={`nav-link ${activeChapter.id === ch.id ? 'is-active' : ''}`}
                 onClick={() => scrollToChapter(ch.id)}
               >
                 {ch.navLabel}
@@ -218,29 +295,30 @@ export default function App() {
           <div className="header-actions">
             <button
               type="button"
-              className={`btn btn-ghost ${inspectMode ? 'is-active' : ''}`}
+              className={`btn btn-ghost btn-360 ${inspectMode ? 'is-active' : ''}`}
               onClick={() => setInspectMode((v) => !v)}
-              title="Girar modelo 3D em 360°"
+              aria-pressed={inspectMode}
+              aria-label="Girar o modelo 3D em 360°"
             >
               <Rotate3d size={15} />
-              <span>360°</span>
+              <span className="btn-360-label">360°</span>
             </button>
 
-            <button
-              type="button"
-              className={`btn btn-ghost ${glbDrawerOpen ? 'is-active' : ''}`}
-              onClick={() => setGlbDrawerOpen((v) => !v)}
-              title="Carregar modelos .GLB do Tripo 3D"
-            >
-              <Box size={15} />
-              <span>.GLB</span>
-            </button>
+            {SHOW_MODEL_TOOLS && (
+              <button
+                type="button"
+                className={`btn btn-ghost ${glbDrawerOpen ? 'is-active' : ''}`}
+                onClick={() => setGlbDrawerOpen((v) => !v)}
+                title="Testar modelos .glb do Tripo"
+              >
+                <Box size={15} />
+                <span>.GLB</span>
+              </button>
+            )}
 
             <a
-              className="btn btn-primary"
-              href={buildWhatsappUrl(
-                'Olá! Vi o site da Sorri Master e gostaria de agendar uma avaliação.'
-              )}
+              className="btn btn-primary btn-header-cta"
+              href={buildWhatsappUrl(DEFAULT_WHATSAPP_MESSAGE)}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -251,23 +329,22 @@ export default function App() {
         </div>
       </header>
 
-      {/* Discreet Live .GLB Swap Panel (for Tripo Studio models) */}
-      {glbDrawerOpen && (
-        <aside className="glb-drawer" aria-label="Gerenciador de modelos 3D GLB">
+      {SHOW_MODEL_TOOLS && glbDrawerOpen && (
+        <aside className="glb-drawer" aria-label="Testar modelos 3D">
           <div className="glb-drawer-head">
-            <h4>Modelos 3D (.GLB · Tripo Studio)</h4>
+            <h4>Modelos 3D (.glb do Tripo)</h4>
             <button
               type="button"
               className="icon-btn"
               onClick={() => setGlbDrawerOpen(false)}
-              aria-label="Fechar painel GLB"
+              aria-label="Fechar painel de modelos"
             >
               <X size={14} />
             </button>
           </div>
           <p className="glb-drawer-sub">
-            Carregue aqui os arquivos <code>.glb</code> gerados no Tripo Studio para testar na hora
-            — ou salve em <code>public/models/</code>.
+            Abra um <code>.glb</code> para testar na hora. Para publicar, salve o arquivo em{' '}
+            <code>public/models/</code>.
           </p>
 
           {MODEL_SLOTS.map((slot) => {
@@ -277,24 +354,20 @@ export default function App() {
                 <div className="glb-slot-info">
                   <span className="glb-slot-name">{slot.label}</span>
                   <span className="glb-slot-status">
-                    {st?.mode === 'glb' ? `GLB: ${st.label}` : `Estúdio 3D (${slot.file})`}
+                    {st?.mode === 'glb' ? `GLB: ${st.label}` : `Modelo padrão (${slot.file})`}
                   </span>
                 </div>
                 <div className="glb-slot-actions">
                   <label className="glb-upload-label">
                     <Upload size={12} />
-                    <span>Carregar</span>
-                    <input
-                      type="file"
-                      accept=".glb,.gltf"
-                      onChange={(e) => handleGLBUpload(slot.key, e)}
-                    />
+                    <span>Abrir</span>
+                    <input type="file" accept=".glb" onChange={(e) => handleGLBUpload(slot.key, e)} />
                   </label>
                   {st?.mode === 'glb' && (
                     <button
                       type="button"
                       className="icon-btn"
-                      title="Voltar para modelo padrão"
+                      aria-label={`Voltar ${slot.label} para o modelo padrão`}
                       onClick={() => sceneRef.current?.resetSlotToProcedural(slot.key)}
                     >
                       <RotateCcw size={13} />
@@ -304,11 +377,15 @@ export default function App() {
               </div>
             );
           })}
+          {glbError && (
+            <p className="glb-drawer-error" role="alert">
+              {glbError}
+            </p>
+          )}
         </aside>
       )}
 
-      {/* Right-Edge Chapter Rail */}
-      <aside className="chapter-rail" aria-label="Progresso dos capítulos">
+      <aside className="chapter-rail" aria-label="Progresso das seções">
         {CHAPTERS.map((ch, idx) => (
           <button
             key={ch.id}
@@ -325,211 +402,313 @@ export default function App() {
         ))}
       </aside>
 
-      {/* Interactive 360° Inspect HUD */}
       {inspectMode && (
         <div className="inspect-banner" role="status">
-          <span>Arraste para girar · Scroll para aproximar ({activeChapter.navLabel})</span>
-          <button
-            type="button"
-            className="btn btn-champagne"
-            style={{ padding: '7px 14px', fontSize: '0.78rem' }}
-            onClick={() => setInspectMode(false)}
-          >
-            Voltar ao scroll
+          <span className="inspect-hint-desktop">Arraste para girar · role para aproximar</span>
+          <span className="inspect-hint-touch">Arraste para girar · pinça para aproximar</span>
+          <button type="button" className="btn btn-champagne btn-small" onClick={() => setInspectMode(false)}>
+            Voltar
           </button>
         </div>
       )}
 
-      {/* Scroll-Driven Editorial Chapters */}
-      <main className={`story-main ${inspectMode ? 'is-dimmed' : ''}`}>
-        {CHAPTERS.map((ch, idx) => {
-          const isClosing = ch.id === 'agendamento';
+      {/* Botão fixo de WhatsApp no celular (some na abertura e no agendamento) */}
+      <a
+        className={`floating-whatsapp ${hideFloatingCta ? 'is-hidden' : ''}`}
+        href={buildWhatsappUrl(DEFAULT_WHATSAPP_MESSAGE)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-hidden={hideFloatingCta}
+        tabIndex={hideFloatingCta ? -1 : 0}
+      >
+        <MessageCircle size={19} />
+        <span>Agendar avaliação</span>
+      </a>
 
-          return (
-            <section id={ch.id} key={ch.id} className="chapter">
-              <div className="wrap">
-                {isClosing ? (
-                  <div className="closing-panel chapter-animate">
-                    <div>
-                      <span className="eyebrow">{ch.eyebrow}</span>
-                      <h2 className="chapter-title" style={{ marginTop: 14 }}>
-                        {ch.title}
-                      </h2>
-                      <p className="chapter-body" style={{ marginTop: 14 }}>
-                        {ch.body}
-                      </p>
+      <main ref={mainRef} className={`story-main ${inspectMode ? 'is-dimmed' : ''}`}>
+        {CHAPTERS.map((ch, idx) => (
+          <section id={ch.id} key={ch.id} className={`chapter chapter--${ch.layout}`}>
+            <div className="wrap">
+              {ch.layout === 'closing' ? (
+                <ClosingPanel
+                  chapter={ch}
+                  patientName={patientName}
+                  setPatientName={setPatientName}
+                  treatment={treatment}
+                  setTreatment={setTreatment}
+                  onSubmit={handleBookingSubmit}
+                />
+              ) : (
+                <div
+                  className={`chapter-grid ${
+                    ch.align === 'right' ? 'align-right' : ch.align === 'center' ? 'align-center' : ''
+                  }`}
+                >
+                  <div className={`chapter-card ${idx > 0 ? 'chapter-animate' : ''}`}>
+                    <span className="eyebrow">{ch.eyebrow}</span>
+                    {idx === 0 ? (
+                      <h1 className="chapter-title hero-title">{ch.title}</h1>
+                    ) : (
+                      <h2 className="chapter-title">{ch.title}</h2>
+                    )}
+                    <p className="chapter-body">{ch.body}</p>
 
-                      <div className="clinic-meta">
-                        <div className="clinic-meta-row">
-                          <MapPin size={17} />
-                          <span>
-                            {CLINIC.address} · {CLINIC.city}
-                          </span>
-                        </div>
-                        <div className="clinic-meta-row">
-                          <Phone size={17} />
-                          <span>
-                            {CLINIC.phoneDisplay} · {CLINIC.doctor} ({CLINIC.cro})
-                          </span>
-                        </div>
-                        <div className="clinic-meta-links">
-                          <a href={CLINIC.mapsUrl} target="_blank" rel="noopener noreferrer">
-                            <span>Ver no Google Maps</span>
-                            <ArrowUpRight size={14} />
-                          </a>
-                          <a href={CLINIC.instagramUrl} target="_blank" rel="noopener noreferrer">
-                            <span>Instagram {CLINIC.instagramHandle}</span>
-                            <ArrowUpRight size={14} />
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-
-                    <form className="booking-box" onSubmit={handleBookingSubmit}>
-                      <h3>Solicitar horário pelo WhatsApp</h3>
-                      <div className="field">
-                        <label htmlFor="patient-name">Seu nome</label>
-                        <input
-                          id="patient-name"
-                          type="text"
-                          placeholder="Como prefere ser chamado(a)?"
-                          value={patientName}
-                          onChange={(e) => setPatientName(e.target.value)}
-                        />
-                      </div>
-                      <div className="field">
-                        <label htmlFor="treatment-select">Tratamento de interesse</label>
-                        <select
-                          id="treatment-select"
-                          value={treatment}
-                          onChange={(e) => setTreatment(e.target.value)}
-                        >
-                          <option value="Implantes Dentários">Implantes Dentários</option>
-                          <option value="Lentes de Contato Dental & Estética">
-                            Lentes de Contato Dental &amp; Estética
-                          </option>
-                          <option value="Próteses & Reabilitação Oral">
-                            Próteses &amp; Reabilitação Oral
-                          </option>
-                          <option value="Ortodontia">Ortodontia</option>
-                          <option value="Avaliação Geral / Prevenção">
-                            Avaliação Geral / Prevenção
-                          </option>
-                        </select>
-                      </div>
-                      <button type="submit" className="btn btn-champagne" style={{ width: '100%' }}>
-                        <MessageCircle size={17} />
-                        <span>Agendar pelo WhatsApp</span>
-                      </button>
-                    </form>
+                    {ch.layout === 'hero' && (
+                      <HeroExtras chapter={ch} onExplore={() => scrollToChapter('implantes')} />
+                    )}
+                    {ch.callouts && <Callouts items={ch.callouts} />}
+                    {ch.layout === 'specialties' && (
+                      <Specialties items={ch.specialties} onInspect={() => setInspectMode(true)} />
+                    )}
+                    {ch.layout === 'about' && <About chapter={ch} />}
+                    {ch.layout === 'steps' && <Steps items={ch.steps} />}
+                    {ch.layout === 'faq' && <Faq items={ch.faq} />}
                   </div>
-                ) : (
-                  <div
-                    className={`chapter-grid ${
-                      ch.align === 'right'
-                        ? 'align-right'
-                        : ch.align === 'center'
-                        ? 'align-center'
-                        : ''
-                    }`}
-                  >
-                    <div className={`chapter-card ${idx > 0 ? 'chapter-animate' : ''}`}>
-                      <span className="eyebrow">{ch.eyebrow}</span>
-
-                      {idx === 0 ? (
-                        <h1 className="chapter-title hero-title">{ch.title}</h1>
-                      ) : (
-                        <h2 className="chapter-title">{ch.title}</h2>
-                      )}
-
-                      <p className="chapter-body">{ch.body}</p>
-
-                      {idx === 0 && (
-                        <>
-                          <div className="cta-row">
-                            <a
-                              className="btn btn-primary"
-                              href={buildWhatsappUrl(
-                                'Olá! Gostaria de agendar uma avaliação na Sorri Master.'
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <MessageCircle size={16} />
-                              <span>Agendar Avaliação</span>
-                            </a>
-                            <button
-                              type="button"
-                              className="btn btn-secondary"
-                              onClick={() => scrollToChapter('implantes')}
-                            >
-                              <span>Explorar em 3D</span>
-                              <ArrowDown size={15} />
-                            </button>
-                          </div>
-
-                          <div className="metrics-row">
-                            {ch.metrics.map((m) => (
-                              <div key={m.label} className="metric-item">
-                                <span className="metric-value">{m.value}</span>
-                                <span className="metric-label">{m.label}</span>
-                              </div>
-                            ))}
-                          </div>
-
-                          <span className="scroll-cue">
-                            <ArrowDown size={13} />
-                            Role para explorar cada procedimento em 3D
-                          </span>
-                        </>
-                      )}
-
-                      {ch.callouts && (
-                        <div className="callout-list">
-                          {ch.callouts.map((c) => (
-                            <article key={c.tag} className="callout-card">
-                              <span className="callout-tag">{c.tag}</span>
-                              <h3 className="callout-title">{c.title}</h3>
-                              <p className="callout-detail">{c.detail}</p>
-                            </article>
-                          ))}
-                        </div>
-                      )}
-
-                      {ch.specialties && (
-                        <>
-                          <div className="specialties-grid">
-                            {ch.specialties.map((sp) => (
-                              <article key={sp.name} className="specialty-card">
-                                <h3>{sp.name}</h3>
-                                <p>{sp.desc}</p>
-                              </article>
-                            ))}
-                          </div>
-
-                          <div className="cta-row">
-                            <div className="doctor-pill">
-                              <strong>{CLINIC.doctor}</strong> · {CLINIC.cro}
-                            </div>
-                            <button
-                              type="button"
-                              className="btn btn-secondary"
-                              onClick={() => setInspectMode(true)}
-                            >
-                              <Rotate3d size={15} />
-                              <span>Girar 3D em 360°</span>
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
-          );
-        })}
+                </div>
+              )}
+            </div>
+          </section>
+        ))}
       </main>
+
+      <footer className="site-footer">
+        <div className="wrap footer-inner">
+          <div className="footer-brand">
+            <span className="brand-name">{CLINIC.name}</span>
+            <span className="footer-sub">{CLINIC.subtitle}</span>
+          </div>
+          <address className="footer-address">
+            {CLINIC.address}
+            <br />
+            {CLINIC.city} · CEP {CLINIC.cep}
+          </address>
+          <div className="footer-links">
+            <a href={buildWhatsappUrl(DEFAULT_WHATSAPP_MESSAGE)} target="_blank" rel="noopener noreferrer">
+              WhatsApp {CLINIC.phoneDisplay}
+            </a>
+            <a href={CLINIC.instagramUrl} target="_blank" rel="noopener noreferrer">
+              Instagram {CLINIC.instagramHandle}
+            </a>
+            <a href={CLINIC.mapsUrl} target="_blank" rel="noopener noreferrer">
+              Como chegar
+            </a>
+          </div>
+          <p className="footer-legal">
+            Responsável técnico: {CLINIC.doctor} · {CLINIC.cro}
+          </p>
+        </div>
+      </footer>
     </>
+  );
+}
+
+function HeroExtras({ chapter, onExplore }) {
+  return (
+    <>
+      <div className="cta-row">
+        <a
+          className="btn btn-primary"
+          href={buildWhatsappUrl('Olá! Gostaria de agendar uma avaliação na Sorri Master.')}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={16} />
+          <span>Agendar avaliação</span>
+        </a>
+        <button type="button" className="btn btn-secondary" onClick={onExplore}>
+          <span>Explorar em 3D</span>
+          <ArrowDown size={15} />
+        </button>
+      </div>
+
+      <div className="metrics-row">
+        {chapter.metrics.map((m) => (
+          <div key={m.label} className="metric-item">
+            <span className="metric-value">{m.value}</span>
+            <span className="metric-label">{m.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <span className="scroll-cue">
+        <ArrowDown size={13} />
+        Role para ver cada tratamento em 3D
+      </span>
+    </>
+  );
+}
+
+function Callouts({ items }) {
+  return (
+    <div className="callout-list">
+      {items.map((c) => (
+        <article key={c.tag} className="callout-card">
+          <span className="callout-tag">{c.tag}</span>
+          <h3 className="callout-title">{c.title}</h3>
+          <p className="callout-detail">{c.detail}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function Specialties({ items, onInspect }) {
+  return (
+    <>
+      <div className="specialties-grid">
+        {items.map((sp) => (
+          <article key={sp.name} className="specialty-card">
+            <h3>{sp.name}</h3>
+            <p>{sp.desc}</p>
+          </article>
+        ))}
+      </div>
+
+      <div className="cta-row">
+        <div className="doctor-pill">
+          <strong>{CLINIC.doctor}</strong> · {CLINIC.cro}
+        </div>
+        <button type="button" className="btn btn-secondary" onClick={onInspect}>
+          <Rotate3d size={15} />
+          <span>Girar 3D em 360°</span>
+        </button>
+      </div>
+    </>
+  );
+}
+
+function About({ chapter }) {
+  return (
+    <>
+      <figure className="doctor-card">
+        {CLINIC.doctorPhoto ? (
+          <img className="doctor-photo" src={CLINIC.doctorPhoto} alt={`Foto do ${CLINIC.doctor}`} loading="lazy" />
+        ) : (
+          <span className="doctor-monogram" aria-hidden="true">
+            JP
+          </span>
+        )}
+        <figcaption>
+          <strong>{CLINIC.doctor}</strong>
+          <span>Cirurgião-dentista e responsável técnico · {CLINIC.cro}</span>
+        </figcaption>
+      </figure>
+
+      <ul className="values-list">
+        {chapter.values.map((v) => (
+          <li key={v.title}>
+            <h3>{v.title}</h3>
+            <p>{v.desc}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Steps({ items }) {
+  return (
+    <ol className="steps-list">
+      {items.map((step, i) => (
+        <li key={step.title} className="step">
+          <span className="step-number" aria-hidden="true">
+            {i + 1}
+          </span>
+          <div>
+            <h3>{step.title}</h3>
+            <p>{step.desc}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Faq({ items }) {
+  return (
+    <div className="faq-list">
+      {items.map((item) => (
+        <details key={item.q} className="faq-item">
+          <summary>
+            <span>{item.q}</span>
+            <Plus size={18} className="faq-icon" aria-hidden="true" />
+          </summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+      <a
+        className="btn btn-secondary faq-cta"
+        href={buildWhatsappUrl('Olá! Tenho uma dúvida sobre os tratamentos da Sorri Master.')}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <MessageCircle size={16} />
+        <span>Perguntar pelo WhatsApp</span>
+      </a>
+    </div>
+  );
+}
+
+function ClosingPanel({ chapter, patientName, setPatientName, treatment, setTreatment, onSubmit }) {
+  return (
+    <div className="closing-panel chapter-animate">
+      <div>
+        <span className="eyebrow">{chapter.eyebrow}</span>
+        <h2 className="chapter-title">{chapter.title}</h2>
+        <p className="chapter-body">{chapter.body}</p>
+
+        <div className="clinic-meta">
+          <div className="clinic-meta-row">
+            <MapPin size={17} />
+            <span>
+              {CLINIC.address} · {CLINIC.city}
+            </span>
+          </div>
+          <div className="clinic-meta-row">
+            <Phone size={17} />
+            <a href={`tel:+${CLINIC.whatsappDigits}`}>{CLINIC.phoneDisplay}</a>
+          </div>
+          <div className="clinic-meta-links">
+            <a href={CLINIC.mapsUrl} target="_blank" rel="noopener noreferrer">
+              <span>Ver no Google Maps</span>
+              <ArrowUpRight size={14} />
+            </a>
+            <a href={CLINIC.instagramUrl} target="_blank" rel="noopener noreferrer">
+              <span>Instagram {CLINIC.instagramHandle}</span>
+              <ArrowUpRight size={14} />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <form className="booking-box" onSubmit={onSubmit}>
+        <h3>Agendar pelo WhatsApp</h3>
+        <div className="field">
+          <label htmlFor="patient-name">Seu nome</label>
+          <input
+            id="patient-name"
+            type="text"
+            autoComplete="given-name"
+            placeholder="Como prefere ser chamado(a)?"
+            value={patientName}
+            onChange={(e) => setPatientName(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="treatment-select">Tratamento de interesse</label>
+          <select id="treatment-select" value={treatment} onChange={(e) => setTreatment(e.target.value)}>
+            {TREATMENTS.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button type="submit" className="btn btn-champagne btn-block">
+          <MessageCircle size={17} />
+          <span>Agendar pelo WhatsApp</span>
+        </button>
+      </form>
+    </div>
   );
 }

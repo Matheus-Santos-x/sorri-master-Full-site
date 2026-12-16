@@ -1,3 +1,6 @@
+/** Abaixo desta largura (px) o site usa o layout e o 3D de celular. */
+export const MOBILE_BREAKPOINT = 960;
+
 export const CLINIC = {
   name: 'Sorri Master',
   subtitle: 'Odontologia Avançada',
@@ -10,19 +13,33 @@ export const CLINIC = {
   whatsappDigits: '5514997420792',
   instagramHandle: '@sorri.master',
   instagramUrl: 'https://www.instagram.com/sorri.master/',
+  /**
+   * Foto do Dr. João Pedro para a seção "Quem somos".
+   * Para usar, suba a imagem em public/images/ e coloque o caminho aqui,
+   * por exemplo: '/images/dr-joao-pedro.jpg'. Deixe null para não mostrar foto.
+   */
+  doctorPhoto: null,
   mapsUrl:
     'https://www.google.com/maps/place/Sorri+Master+Odontologia+Avan%C3%A7ada/@-22.5985015,-48.7980195,18z',
 };
 
+/**
+ * fitSize: tamanho (maior medida) em que cada .glb é encaixado na cena.
+ * A prótese e as lentes são largas, por isso ficam menores que o implante, que é alto.
+ */
 export const MODEL_SLOTS = [
-  { key: 'implante', label: 'Implante & Coroa', file: 'implante.glb' },
-  { key: 'lentes', label: 'Lentes em Porcelana', file: 'lentes.glb' },
-  { key: 'protese', label: 'Prótese & Reabilitação', file: 'protese.glb' },
+  { key: 'implante', label: 'Implante & Coroa', file: 'implante.glb', fitSize: 2.9 },
+  { key: 'lentes', label: 'Lentes em Porcelana', file: 'lentes.glb', fitSize: 2.1 },
+  { key: 'protese', label: 'Prótese & Reabilitação', file: 'protese.glb', fitSize: 2.25 },
 ];
+
+/** No celular, os modelos aparecem menores, no espaço acima do cartão de texto. */
+export const MOBILE_MODEL_SCALE = 0.62;
 
 export const CHAPTERS = [
   {
     id: 'abertura',
+    layout: 'hero',
     index: '01',
     navLabel: 'Início',
     modelKey: 'implante',
@@ -47,12 +64,13 @@ export const CHAPTERS = [
         cameraPos: [0, 0.4, 7.6],
         cameraTarget: [0, -0.45, 0],
         fov: 40,
-        modelPos: [0, 0.65, 0],
+        modelPos: [0, 0.9, 0],
       },
     },
   },
   {
     id: 'implantes',
+    layout: 'procedure',
     index: '02',
     navLabel: 'Implantes',
     modelKey: 'implante',
@@ -90,12 +108,13 @@ export const CHAPTERS = [
         cameraPos: [0, 0.3, 8.2],
         cameraTarget: [0, -0.5, 0],
         fov: 42,
-        modelPos: [0, 0.72, 0],
+        modelPos: [0, 0.9, 0],
       },
     },
   },
   {
     id: 'estetica',
+    layout: 'procedure',
     index: '03',
     navLabel: 'Lentes',
     modelKey: 'lentes',
@@ -128,12 +147,13 @@ export const CHAPTERS = [
         cameraPos: [0, 0.45, 7.0],
         cameraTarget: [0, -0.35, 0],
         fov: 40,
-        modelPos: [0, 0.65, 0],
+        modelPos: [0, 0.9, 0],
       },
     },
   },
   {
     id: 'proteses',
+    layout: 'specialties',
     index: '04',
     navLabel: 'Próteses',
     modelKey: 'protese',
@@ -160,18 +180,160 @@ export const CHAPTERS = [
         cameraPos: [0, 0.55, 7.6],
         cameraTarget: [0, -0.45, 0],
         fov: 40,
-        modelPos: [0, 0.65, 0],
+        modelPos: [0, 0.9, 0],
+      },
+    },
+  },
+  {
+    id: 'sobre',
+    layout: 'about',
+    index: '05',
+    navLabel: 'Quem somos',
+    modelKey: 'protese',
+    themeBg: '#f5f2ec',
+    themeGlow: 'rgba(182, 145, 88, 0.13)',
+    eyebrow: 'Capítulo 05 · Quem somos',
+    title: 'Cuidado próximo, com padrão de odontologia avançada.',
+    body: 'A Sorri Master fica no Centro de Lençóis Paulista e tem como responsável técnico o Dr. João Pedro Dias. Implantes, lentes de contato dental, próteses, ortodontia, canal e prevenção são feitos no mesmo lugar, com planejamento antes de cada etapa.',
+    align: 'right',
+    values: [
+      {
+        title: 'Planejamento antes de tratar',
+        desc: 'Cada caso começa com avaliação e planejamento, para você saber o que será feito e por quê.',
+      },
+      {
+        title: 'Explicação clara',
+        desc: 'Você conhece as opções, as etapas e os prazos do seu tratamento antes de decidir.',
+      },
+      {
+        title: 'Acompanhamento depois',
+        desc: 'O cuidado continua depois do tratamento, com retornos e prevenção.',
+      },
+    ],
+    stage: {
+      cameraPos: [0.4, 0.5, 6.4],
+      cameraTarget: [0.75, -0.05, 0],
+      fov: 34,
+      modelPos: [-1.15, -0.02, 0],
+      modelRot: [0.3, 0.55, 0.02],
+      explode: 0.0,
+      mobile: {
+        cameraPos: [0, 0.6, 8.4],
+        cameraTarget: [0, -0.4, 0],
+        fov: 42,
+        modelPos: [0, 0.9, -0.4],
+      },
+    },
+  },
+  {
+    id: 'como-funciona',
+    layout: 'steps',
+    index: '06',
+    navLabel: 'Como funciona',
+    nav: false,
+    modelKey: 'implante',
+    themeBg: '#f2f3f5',
+    themeGlow: 'rgba(120, 146, 178, 0.11)',
+    eyebrow: 'Capítulo 06 · Como funciona',
+    title: 'Como é a sua primeira consulta.',
+    body: 'Do primeiro contato ao fim do tratamento, você sabe qual é o próximo passo.',
+    align: 'left',
+    steps: [
+      {
+        title: 'Você chama no WhatsApp',
+        desc: 'Conta o que está sentindo ou o que quer mudar no sorriso, e a equipe combina o melhor horário.',
+      },
+      {
+        title: 'Avaliação na clínica',
+        desc: 'O dentista examina, conversa com você e, quando necessário, pede exames complementares.',
+      },
+      {
+        title: 'Plano de tratamento',
+        desc: 'Você recebe as opções para o seu caso, com etapas, prazos e valores, antes de começar.',
+      },
+      {
+        title: 'Tratamento e retornos',
+        desc: 'Com tudo combinado, o tratamento começa, com acompanhamento em cada etapa.',
+      },
+    ],
+    stage: {
+      cameraPos: [-0.3, 0.25, 6.6],
+      cameraTarget: [-0.75, 0.0, 0],
+      fov: 34,
+      modelPos: [1.2, 0.02, 0],
+      modelRot: [0.12, 2.6, 0.05],
+      explode: 0.55,
+      mobile: {
+        cameraPos: [0, 0.35, 8.4],
+        cameraTarget: [0, -0.5, 0],
+        fov: 42,
+        modelPos: [0, 0.9, -0.4],
+      },
+    },
+  },
+  {
+    id: 'duvidas',
+    layout: 'faq',
+    index: '07',
+    navLabel: 'Dúvidas',
+    nav: false,
+    modelKey: 'lentes',
+    themeBg: '#f8f7f3',
+    themeGlow: 'rgba(196, 165, 114, 0.12)',
+    eyebrow: 'Capítulo 07 · Dúvidas frequentes',
+    title: 'Perguntas que mais ouvimos.',
+    body: 'Não achou a sua? Pergunte pelo WhatsApp.',
+    align: 'right',
+    faq: [
+      {
+        q: 'Como eu agendo uma avaliação?',
+        a: 'Pelo WhatsApp (14) 99742-0792 ou pelo formulário no fim desta página. A equipe responde e combina o horário com você.',
+      },
+      {
+        q: 'Onde fica a clínica?',
+        a: 'Na Rua Geraldo Pereira de Barros, 711, no Centro de Lençóis Paulista (CEP 18680-020).',
+      },
+      {
+        q: 'Quanto tempo leva um implante dentário?',
+        a: 'Depende de cada caso: da quantidade de osso, de quantos dentes serão repostos e da saúde da gengiva. O prazo de cada etapa é definido na avaliação e explicado antes de começar.',
+      },
+      {
+        q: 'Lentes de contato dental estragam os dentes?',
+        a: 'A indicação só é feita depois da avaliação. Quando bem indicadas, as lentes são planejadas para preservar ao máximo a estrutura natural do dente.',
+      },
+      {
+        q: 'Eu fico sabendo o valor antes de começar?',
+        a: 'Sim. Depois da avaliação, você recebe o plano do seu tratamento com as etapas e os valores antes de decidir.',
+      },
+      {
+        q: 'A clínica atende só estética?',
+        a: 'Não. Além de implantes, lentes e próteses, a clínica atende ortodontia, tratamento de canal e prevenção, como limpeza e acompanhamento.',
+      },
+    ],
+    stage: {
+      cameraPos: [0.45, 0.3, 5.6],
+      cameraTarget: [0.75, 0.05, 0],
+      fov: 32,
+      modelPos: [-1.05, 0.02, 0],
+      modelRot: [0.1, -0.35, 0.0],
+      explode: 0.0,
+      mobile: {
+        cameraPos: [0, 0.45, 7.6],
+        cameraTarget: [0, -0.35, 0],
+        fov: 42,
+        modelPos: [0, 0.9, -0.4],
       },
     },
   },
   {
     id: 'agendamento',
-    index: '05',
+    layout: 'closing',
+    index: '08',
     navLabel: 'Agendar',
     modelKey: 'protese',
     themeBg: '#f6f4ef',
     themeGlow: 'rgba(182, 145, 88, 0.12)',
-    eyebrow: 'Capítulo 05 · Avaliação em Lençóis Paulista',
+    eyebrow: 'Capítulo 08 · Avaliação em Lençóis Paulista',
     title: 'Agende sua avaliação na Sorri Master.',
     body: 'Fale diretamente com nossa equipe no WhatsApp para marcar sua avaliação no Centro de Lençóis Paulista e receber um plano transparente para o seu caso.',
     align: 'center',
