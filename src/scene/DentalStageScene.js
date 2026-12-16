@@ -584,7 +584,9 @@ export class DentalStageScene {
       container.add(custom);
       this.stageRoot.add(container);
 
-      this.slots[key] = { container, proc, custom, hasGLB: false, materials: null, opacity: 1 };
+      // ready: só aparece depois que o .glb carregou (ou, se não houver .glb, com o modelo padrão).
+      // appear: 0 → 1 para o modelo surgir esmaecendo em vez de piscar na tela.
+      this.slots[key] = { container, proc, custom, hasGLB: false, materials: null, opacity: 1, ready: false, appear: 0 };
       this.slotStatus[key] = { mode: 'procedural', label };
     });
 
@@ -629,6 +631,8 @@ export class DentalStageScene {
           console.warn(`Não foi possível carregar ${url}:`, err);
         }
       }
+      // Sem .glb para este modelo: usa o modelo padrão desenhado no código
+      if (!this.disposed) this.slots[slot.key].ready = true;
     }
   }
 
@@ -695,6 +699,7 @@ export class DentalStageScene {
     slot.custom.visible = true;
     slot.proc.visible = false;
     slot.hasGLB = true;
+    slot.ready = true;
     this.resetSlotFade(slot);
     this.slotStatus[slotKey] = { mode: 'glb', label };
     this.onSlotsUpdate({ ...this.slotStatus });
@@ -707,6 +712,7 @@ export class DentalStageScene {
     slot.custom.visible = false;
     slot.proc.visible = true;
     slot.hasGLB = false;
+    slot.ready = true;
     this.resetSlotFade(slot);
     this.slotStatus[slotKey] = { mode: 'procedural', label: meta.label };
     this.onSlotsUpdate({ ...this.slotStatus });
@@ -905,6 +911,11 @@ export class DentalStageScene {
 
     const st = this.sampleStage(this.currentProgress);
     const weights = this.computeModelWeights(st.scaled);
+    // Enquanto o .glb não chega, o modelo fica escondido; quando chega, surge em 0,6 s
+    Object.entries(this.slots).forEach(([key, slot]) => {
+      slot.appear = slot.ready ? Math.min(1, slot.appear + dt / 0.6) : 0;
+      weights[key] *= smoothstep(slot.appear);
+    });
 
     // Subtle poised float
     const floatY = Math.sin(elapsed * 1.15) * 0.05;
