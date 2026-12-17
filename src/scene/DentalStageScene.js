@@ -509,6 +509,11 @@ export class DentalStageScene {
     this.targetProgress = 0;
     this.currentProgress = 0;
     this.pointer = { x: 0, y: 0, smoothX: 0, smoothY: 0 };
+    // Movimento "vivo": velocidade da rolagem e do modelo na horizontal, para inclinar nas curvas
+    this.motion = { lastProgress: 0, vel: 0, lastX: null, vx: 0 };
+    this.outgoingKey = null;
+    this.reduceMotion =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Renderer with AgX tone mapping for lifelike porcelain highlights
     this.renderer = new THREE.WebGLRenderer({
@@ -862,6 +867,8 @@ export class DentalStageScene {
         lerp(s0.modelRot[2], s1.modelRot[2], t),
       ],
       explode: lerp(s0.explode, s1.explode, t),
+      // 0 parado num capítulo, 1 no meio do caminho entre dois: usado para o arco da viagem
+      travel: i0 !== i1 ? Math.sin(Math.PI * t) : 0,
     };
   }
 
@@ -880,6 +887,7 @@ export class DentalStageScene {
     const k1 = CHAPTERS[i1].modelKey;
     // Saindo para uma seção sem 3D: o modelo só esmaece, sem encolher e cair como na troca de modelos
     this.fadingOut = Boolean(k0 && !k1) && !this.inspectMode;
+    this.outgoingKey = k0 && k1 && k0 !== k1 ? k0 : null;
     if (this.inspectMode && this.inspectKey) {
       weights[this.inspectKey] = 1;
     } else if (k0 === k1) {
@@ -917,18 +925,39 @@ export class DentalStageScene {
       weights[key] *= smoothstep(slot.appear);
     });
 
-    // Subtle poised float
-    const floatY = Math.sin(elapsed * 1.15) * 0.05;
-    const idleSpin = this.inspectMode ? 0 : Math.sin(elapsed * 0.55) * 0.07;
+    const mobile = isMobileViewport();
+    const live = this.reduceMotion ? 0.35 : 1;
 
-    this.stageRoot.position.set(st.modelPos[0], st.modelPos[1] + floatY, st.modelPos[2]);
-    this.stageRoot.scale.setScalar(isMobileViewport() ? MOBILE_MODEL_SCALE : 1);
+    // Velocidade da rolagem (capítulos por segundo) e do modelo na horizontal, suavizadas
+    const chapters = CHAPTERS.length - 1;
+    const rawVel = dt > 0 ? ((this.currentProgress - this.motion.lastProgress) * chapters) / dt : 0;
+    this.motion.lastProgress = this.currentProgress;
+    this.motion.vel = lerp(this.motion.vel, Math.max(-3, Math.min(3, rawVel)), 1 - Math.exp(-5 * dt));
+    const rawVx = this.motion.lastX === null || dt <= 0 ? 0 : (st.modelPos[0] - this.motion.lastX) / dt;
+    this.motion.lastX = st.modelPos[0];
+    this.motion.vx = lerp(this.motion.vx, Math.max(-6, Math.min(6, rawVx)), 1 - Math.exp(-6 * dt));
+
+    // Flutuação com duas ondas lentas, para não parecer um vaivém mecânico
+    const floatY = (Math.sin(elapsed * 1.15) * 0.05 + Math.sin(elapsed * 0.47 + 1.3) * 0.025) * live;
+    const idleSpin = this.inspectMode ? 0 : (Math.sin(elapsed * 0.55) * 0.1 + Math.sin(elapsed * 0.21) * 0.06) * live;
+    const idleRoll = Math.sin(elapsed * 0.8 + 0.6) * 0.025 * live;
+    // Entre capítulos o modelo faz um arco: sobe um pouco e chega mais perto da câmera
+    const arcY = st.travel * (mobile ? 0.06 : 0.12) * live;
+    const arcZ = st.travel * (mobile ? 0.12 : 0.22) * live;
+    // Inclina para o lado em que está indo (como numa curva), vira um pouco o rosto para lá
+    // e acompanha a velocidade da rolagem
+    const bank = Math.max(-0.32, Math.min(0.32, -this.motion.vx * 0.09)) * live;
+    const yaw = Math.max(-0.45, Math.min(0.45, this.motion.vx * 0.12)) * live;
+    const pitch = Math.max(-0.18, Math.min(0.18, this.motion.vel * 0.08)) * live;
+
+    this.stageRoot.position.set(st.modelPos[0], st.modelPos[1] + floatY + arcY, st.modelPos[2] + arcZ);
+    this.stageRoot.scale.setScalar(mobile ? MOBILE_MODEL_SCALE : 1);
 
     if (!this.inspectMode) {
       this.stageRoot.rotation.set(
-        st.modelRot[0] + this.pointer.smoothY * 0.06,
-        st.modelRot[1] + idleSpin + this.pointer.smoothX * 0.14,
-        st.modelRot[2]
+        st.modelRot[0] + this.pointer.smoothY * 0.06 + pitch,
+        st.modelRot[1] + idleSpin + this.pointer.smoothX * 0.14 + yaw,
+        st.modelRot[2] + bank + idleRoll
       );
     }
 
@@ -955,9 +984,18 @@ export class DentalStageScene {
       this.applySlotOpacity(slot, w);
 
       const soft = this.fadingOut;
-      slot.container.scale.setScalar(lerp(soft ? 0.9 : 0.55, 1.0, w));
-      slot.container.position.y = lerp(soft ? -0.12 : -0.45, 0.0, w);
-      slot.container.rotation.y = lerp(soft ? 0.25 : 0.85, 0.0, w);
+      if (soft) {
+        slot.container.scale.setScalar(lerp(0.9, 1.0, w));
+        slot.container.position.y = lerp(-0.12, 0.0, w);
+        slot.container.rotation.y = lerp(0.25, 0.0, w);
+      } else {
+        // Troca de modelo: o que sai gira e afunda, o que entra continua o mesmo giro e
+        // cresce com um pequeno "pulo" antes de assentar
+        const spin = (1 - w) * 1.6 * live;
+        slot.container.rotation.y = key === this.outgoingKey ? -spin : spin;
+        slot.container.scale.setScalar(lerp(0.55, 1.0, w) + Math.sin(Math.PI * w) * 0.07 * live);
+        slot.container.position.y = lerp(-0.45, 0.0, w);
+      }
     });
 
     // Exploded view animation for Implante (Chapter 1 -> Chapter 2)

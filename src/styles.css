@@ -1855,6 +1855,7 @@ textarea {
   gap: 28px;
   width: max-content;
   animation: treatments-marquee 38s linear infinite;
+  will-change: transform;
   font-family: var(--font-display);
   font-size: clamp(1.7rem, 1.2rem + 2vw, 3rem);
   font-style: italic;
@@ -1869,13 +1870,19 @@ textarea {
   color: var(--accent);
 }
 
-.treatments-marquee:hover .treatments-marquee-track {
-  animation-play-state: paused;
+/* Pausa só com mouse de verdade. No celular, um toque deixava o :hover "preso" e a faixa parava. */
+@media (hover: hover) and (pointer: fine) {
+  .treatments-marquee:hover .treatments-marquee-track {
+    animation-play-state: paused;
+  }
 }
 
 @keyframes treatments-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
   to {
-    transform: translateX(calc(-50% - 14px));
+    transform: translate3d(calc(-50% - 14px), 0, 0);
   }
 }
 
@@ -1951,11 +1958,17 @@ textarea {
   .treatments-marquee {
     padding: 16px 0;
   }
+
+  /* a faixa é mais curta no celular: menos segundos para andar na mesma velocidade do PC */
+  .treatments-marquee-track {
+    animation-duration: 22s;
+  }
 }
 
+/* Celular com "reduzir animações" (comum na economia de bateria): a faixa continua andando, só mais devagar */
 @media (prefers-reduced-motion: reduce) {
   .treatments-marquee-track {
-    animation: none;
+    animation-duration: 45s;
   }
 
   .glow::before,

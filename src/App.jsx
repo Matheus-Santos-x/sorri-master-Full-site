@@ -407,10 +407,14 @@ export default function App() {
               <button
                 key={ch.id}
                 type="button"
-                className={`nav-link ${activeChapter.id === ch.id ? 'is-active' : ''}`}
+                className={`nav-link ${
+                  activeChapter.id === ch.id || (ch.navGroup && activeChapter.navGroup === ch.navGroup)
+                    ? 'is-active'
+                    : ''
+                }`}
                 onClick={() => scrollToChapter(ch.id)}
               >
-                {ch.navLabel}
+                {ch.menuLabel || ch.navLabel}
               </button>
             ))}
           </nav>
