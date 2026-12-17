@@ -36,7 +36,7 @@ export const CLINIC = {
  */
 export const MODEL_SLOTS = [
   { key: 'implante', label: 'Implante & Coroa', file: 'implante.glb', fitSize: 2.9 },
-  { key: 'lentes', label: 'Lentes em Porcelana', file: 'lentes.glb', fitSize: 2.1 },
+  { key: 'lentes', label: 'Lentes em Porcelana', file: 'lentes.glb', fitSize: 1.85 },
   { key: 'protese', label: 'Prótese & Reabilitação', file: 'protese.glb', fitSize: 2.25 },
 ];
 
@@ -154,7 +154,7 @@ export const CHAPTERS = [
       cameraPos: [0.45, 0.32, 5.2],
       cameraTarget: [0.75, 0.05, 0],
       fov: 31,
-      modelPos: [-1.05, 0.02, 0],
+      modelPos: [-0.3, 0.02, 0],
       modelRot: [0.12, 0.42, 0.02],
       explode: 0.0,
       mobile: {
