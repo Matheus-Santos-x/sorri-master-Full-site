@@ -8,7 +8,8 @@
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/seo/pre-renderizar.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "imagem-og": "node scripts/seo/gerar-imagem-og.mjs",
-    "preview:worker": "npx wrangler@4 dev --port 8787"
+    "preview:worker": "npx wrangler@4 dev --port 8787",
+    "checar": "node scripts/checar-entrega.mjs"
   },
   "dependencies": {
     "gsap": "^3.14.2",

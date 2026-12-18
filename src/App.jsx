@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { CHAPTERS, CLINIC, MODEL_SLOTS, MOBILE_BREAKPOINT } from './data/chapters.js';
+import { SubjectSelect } from './components/SubjectSelect.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -999,14 +1000,14 @@ function ClosingPanel({ chapter, patientName, setPatientName, treatment, setTrea
           />
         </div>
         <div className="field">
-          <label htmlFor="treatment-select">Tratamento de interesse</label>
-          <select id="treatment-select" value={treatment} onChange={(e) => setTreatment(e.target.value)}>
-            {TREATMENTS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
+          {/* Lista com a cara do site no lugar da lista nativa do navegador (igual no PC e no celular) */}
+          <SubjectSelect
+            id="treatment-select"
+            label="Tratamento de interesse"
+            options={TREATMENTS}
+            value={treatment}
+            onChange={setTreatment}
+          />
         </div>
         <button type="submit" className="btn btn-champagne btn-block">
           <MessageCircle size={17} />
