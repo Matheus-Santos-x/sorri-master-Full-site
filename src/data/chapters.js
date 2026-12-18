@@ -1,16 +1,20 @@
+import { CLIENTE } from './cliente.js';
+
 /** Abaixo desta largura (px) o site usa o layout e o 3D de celular. */
 export const MOBILE_BREAKPOINT = 960;
 
 export const CLINIC = {
-  name: 'Sorri Master',
-  subtitle: 'Odontologia Avançada',
-  address: 'Rua Geraldo Pereira de Barros, 711 — Centro',
-  city: 'Lençóis Paulista, SP',
-  cep: '18680-020',
-  phoneDisplay: '(14) 99742-0792',
-  whatsappDigits: '5514997420792',
-  instagramHandle: '@sorri.master',
-  instagramUrl: 'https://www.instagram.com/sorri.master/',
+  // Nome, contato, endereço e redes vêm de src/data/cliente.js (edite lá)
+  name: CLIENTE.nome,
+  subtitle: CLIENTE.subtitulo,
+  address: `${CLIENTE.endereco.rua} — ${CLIENTE.endereco.bairro}`,
+  city: `${CLIENTE.endereco.cidade}, ${CLIENTE.endereco.uf}`,
+  cep: CLIENTE.endereco.cep,
+  phoneDisplay: CLIENTE.telefone.exibir,
+  whatsappDigits: CLIENTE.whatsapp,
+  instagramHandle: CLIENTE.instagram.usuario,
+  instagramUrl: CLIENTE.instagram.url,
+  hours: CLIENTE.horarioTexto,
   /**
    * Dentistas mostrados em "Quem somos", embaixo do botão "Falar com a equipe".
    * Vazio ([]) = só aparece o convite para chamar a equipe no WhatsApp, sem nomes.
@@ -26,8 +30,7 @@ export const CLINIC = {
    * O arquivo precisa ter menos de 25 MB (limite da Cloudflare).
    */
   aboutVideo: null,
-  mapsUrl:
-    'https://www.google.com/maps/place/Sorri+Master+Odontologia+Avan%C3%A7ada/@-22.5985015,-48.7980195,18z',
+  mapsUrl: CLIENTE.mapaUrl,
 };
 
 /**

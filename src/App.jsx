@@ -16,17 +16,15 @@ import {
   X,
 } from 'lucide-react';
 import { CHAPTERS, CLINIC, MODEL_SLOTS, MOBILE_BREAKPOINT } from './data/chapters.js';
-import { DentalStageScene } from './scene/DentalStageScene.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
 /**
  * O painel ".GLB" é uma ferramenta para testar modelos do Tripo.
  * Visitantes não veem; ele aparece no `npm run dev` ou abrindo o site com ?modelos no fim do endereço.
+ * (Lido depois que a página abre, para o HTML pré-renderizado ser igual ao primeiro desenho do React.)
  */
-const SHOW_MODEL_TOOLS =
-  import.meta.env.DEV ||
-  (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('modelos'));
+const isModelToolsUrl = () => new URLSearchParams(window.location.search).has('modelos');
 
 const TREATMENTS = [
   'Implantes Dentários',
@@ -101,6 +99,11 @@ export default function App() {
     Object.fromEntries(MODEL_SLOTS.map((s) => [s.key, { mode: 'procedural', label: s.label }]))
   );
 
+  const [showModelTools, setShowModelTools] = useState(import.meta.env.DEV);
+  useEffect(() => {
+    if (isModelToolsUrl()) setShowModelTools(true);
+  }, []);
+
   const [patientName, setPatientName] = useState('');
   const [treatment, setTreatment] = useState(TREATMENTS[0]);
 
@@ -116,12 +119,22 @@ export default function App() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const stage = new DentalStageScene(canvas, {
-      onSlotsUpdate: (status) => setSlotStatus(status),
+    // O 3D (three.js) vem num arquivo separado, baixado em paralelo: o texto da página
+    // aparece e responde sem esperar por ele. Até a cena chegar, o scroll guarda o estado.
+    let stage = null;
+    let disposed = false;
+    const pending = { progress: 0, fades: {} };
+    import('./scene/DentalStageScene.js').then(({ DentalStageScene }) => {
+      if (disposed) return;
+      stage = new DentalStageScene(canvas, {
+        onSlotsUpdate: (status) => setSlotStatus(status),
+      });
+      stage.setExitFades(pending.fades);
+      stage.setProgress(pending.progress, { immediate: true });
+      sceneRef.current = stage;
+      // Para conferir a cena pelo console do navegador quando o site é aberto com ?modelos
+      if (isModelToolsUrl()) window.__stage = stage;
     });
-    sceneRef.current = stage;
-    // Para conferir a cena pelo console do navegador quando o site é aberto com ?modelos
-    if (SHOW_MODEL_TOOLS) window.__stage = stage;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lenis = null;
@@ -146,7 +159,8 @@ export default function App() {
 
     const syncStage = (scrollY, immediate = false) => {
       const value = stageValueAt(anchors, scrollY + window.innerHeight / 2);
-      stage.setProgress(value / (CHAPTERS.length - 1), { immediate });
+      pending.progress = value / (CHAPTERS.length - 1);
+      stage?.setProgress(pending.progress, { immediate });
       // Brilho do fundo: bem fraco enquanto o 3D aparece, ganha força a partir do capítulo 5
       const aurora = 0.14 + 0.86 * Math.min(1, Math.max(0, (value - (FIRST_NO_MODEL_INDEX - 1.4)) / 1.2));
       document.documentElement.style.setProperty('--aurora', aurora.toFixed(3));
@@ -177,7 +191,8 @@ export default function App() {
           fades[i] = [Math.max(0, start), Math.min(1, Math.max(end, start + 0.05))];
         }
       }
-      stage.setExitFades(fades);
+      pending.fades = fades;
+      stage?.setExitFades(fades);
       syncStage(window.scrollY, firstMeasure);
       firstMeasure = false;
     };
@@ -204,6 +219,11 @@ export default function App() {
         // Começa depois do 1º quadro do 3D: preparar a cena trava o navegador por um instante e,
         // com lagSmoothing(0) (necessário para o Lenis), a animação pularia direto para o fim.
         // Durante a entrada o relógio do GSAP absorve travadas; depois volta ao normal.
+        // O HTML pré-renderizado chega com o título escondido pela classe js-anim (index.html).
+        // Ela sai ANTES do .from(): o GSAP lê o estado final do CSS, e com a classe ainda ali
+        // o título "terminaria" escondido. Tudo no mesmo instante, sem desenhar a tela no meio.
+        document.documentElement.classList.remove('js-anim');
+        window.__appReady = true;
         const intro = gsap.timeline({
           paused: true,
           onComplete: () => gsap.ticker.lagSmoothing(0),
@@ -287,7 +307,9 @@ export default function App() {
       if (tickerFn) gsap.ticker.remove(tickerFn);
       if (lenis) lenis.destroy();
       lenisRef.current = null;
-      stage.dispose();
+      disposed = true;
+      stage?.dispose();
+      sceneRef.current = null;
     };
   }, []);
 
@@ -434,7 +456,7 @@ export default function App() {
               <span className="btn-360-label">360°</span>
             </button>
 
-            {SHOW_MODEL_TOOLS && (
+            {showModelTools && (
               <button
                 type="button"
                 className={`btn btn-ghost ${glbDrawerOpen ? 'is-active' : ''}`}
@@ -459,7 +481,7 @@ export default function App() {
         </div>
       </header>
 
-      {SHOW_MODEL_TOOLS && glbDrawerOpen && (
+      {showModelTools && glbDrawerOpen && (
         <aside className="glb-drawer" aria-label="Testar modelos 3D">
           <div className="glb-drawer-head">
             <h4>Modelos 3D (.glb do Tripo)</h4>
@@ -587,7 +609,9 @@ export default function App() {
                   }`}
                 >
                   <div className={`chapter-card ${idx > 0 ? 'chapter-animate' : ''}`}>
-                    <span className={`eyebrow ${idx === 0 ? 'hero-reveal' : ''}`}>{ch.eyebrow}</span>
+                    {/* Sobretítulo e texto da abertura ficam parados desde o 1º quadro (são o maior conteúdo da tela
+                        para o Google medir a velocidade); quem entra animado é o título, botões e números */}
+                    <span className="eyebrow">{ch.eyebrow}</span>
                     {idx === 0 ? (
                       <h1 className="chapter-title hero-title" aria-label={ch.title}>
                         <SplitWords text={ch.title} />
@@ -595,7 +619,7 @@ export default function App() {
                     ) : (
                       <h2 className="chapter-title">{ch.title}</h2>
                     )}
-                    <p className={`chapter-body ${idx === 0 ? 'hero-reveal' : ''}`}>
+                    <p className="chapter-body">
                       {ch.bodyMobile ? (
                         <>
                           <span className="text-desktop">{ch.body}</span>
@@ -632,14 +656,22 @@ export default function App() {
             {CLINIC.address}
             <br />
             {CLINIC.city} · CEP {CLINIC.cep}
+            {CLINIC.hours ? (
+              <>
+                <br />
+                {CLINIC.hours}
+              </>
+            ) : null}
           </address>
           <div className="footer-links">
             <a href={buildWhatsappUrl(DEFAULT_WHATSAPP_MESSAGE)} target="_blank" rel="noopener noreferrer">
               WhatsApp {CLINIC.phoneDisplay}
             </a>
-            <a href={CLINIC.instagramUrl} target="_blank" rel="noopener noreferrer">
-              Instagram {CLINIC.instagramHandle}
-            </a>
+            {CLINIC.instagramUrl ? (
+              <a href={CLINIC.instagramUrl} target="_blank" rel="noopener noreferrer">
+                Instagram {CLINIC.instagramHandle}
+              </a>
+            ) : null}
             <a href={CLINIC.mapsUrl} target="_blank" rel="noopener noreferrer">
               Como chegar
             </a>
@@ -761,6 +793,7 @@ function Specialties({ items, onInspect }) {
           width="160"
           height="160"
           loading="lazy"
+          decoding="async"
         />
         <span className="inspect-card-text">
           <strong>
@@ -828,7 +861,7 @@ function AboutSection({ chapter }) {
             {CLINIC.team.map((person) => (
               <li key={person.name} className="team-card">
                 {person.photo ? (
-                  <img className="team-photo" src={person.photo} alt={`Foto de ${person.name}`} loading="lazy" />
+                  <img className="team-photo" src={person.photo} alt={`Foto de ${person.name}`} loading="lazy" decoding="async" />
                 ) : (
                   <span className="team-monogram" aria-hidden="true">
                     {initials(person.name)}
@@ -942,10 +975,12 @@ function ClosingPanel({ chapter, patientName, setPatientName, treatment, setTrea
               <span>Ver no Google Maps</span>
               <ArrowUpRight size={14} />
             </a>
-            <a href={CLINIC.instagramUrl} target="_blank" rel="noopener noreferrer">
-              <span>Instagram {CLINIC.instagramHandle}</span>
-              <ArrowUpRight size={14} />
-            </a>
+            {CLINIC.instagramUrl ? (
+              <a href={CLINIC.instagramUrl} target="_blank" rel="noopener noreferrer">
+                <span>Instagram {CLINIC.instagramHandle}</span>
+                <ArrowUpRight size={14} />
+              </a>
+            ) : null}
           </div>
         </div>
       </div>

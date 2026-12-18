@@ -4,8 +4,9 @@
   --surface-strong: rgba(255, 255, 255, 0.92);
   --ink: #15181e;
   --ink-soft: #4b5260;
-  --ink-muted: #767d8b;
+  --ink-muted: #636a77; /* 5:1 sobre o fundo claro (antes #767d8b ficava abaixo do mínimo de leitura) */
   --accent: #a67c46;
+  --accent-text: #86622f; /* mesmo dourado, mais escuro para texto pequeno (contraste 5:1) */
   --accent-soft: rgba(166, 124, 70, 0.14);
   --line: rgba(21, 24, 30, 0.1);
   --line-strong: rgba(21, 24, 30, 0.18);
@@ -133,7 +134,7 @@ body {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .brand-text {
@@ -322,7 +323,7 @@ body {
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .eyebrow::before {
@@ -432,7 +433,7 @@ body {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.12em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .callout-title {
@@ -994,7 +995,7 @@ html.is-inspecting body {
   font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .step h3 {
@@ -1238,7 +1239,7 @@ html.is-inspecting body {
   font-family: var(--font-display);
   font-size: 1.45rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .team-info {
@@ -1300,7 +1301,7 @@ html.is-inspecting body {
   margin-top: 10px;
   font-size: 0.86rem;
   font-weight: 500;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 
@@ -1403,7 +1404,7 @@ html.is-inspecting body {
 }
 
 .footer-links a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 
@@ -1974,5 +1975,16 @@ textarea {
   .glow::before,
   .glow::after {
     transition: none;
+  }
+}
+
+/* HTML pré-renderizado: o título e os itens da abertura ficam escondidos só até a entrada do GSAP
+   começar (index.html põe js-anim no <html>; App.jsx tira). Com "reduzir movimento" nada se esconde. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js-anim .hero-title .word > span {
+    transform: translateY(110%);
+  }
+  html.js-anim .hero-reveal {
+    opacity: 0;
   }
 }

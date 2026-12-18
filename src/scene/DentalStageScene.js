@@ -4,6 +4,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CHAPTERS, MODEL_SLOTS, MOBILE_BREAKPOINT, MOBILE_MODEL_SCALE } from '../data/chapters.js';
 
+/** Espera o navegador ficar livre (ou no máximo 2 s) antes de baixar os modelos que ainda não aparecem. */
+function whenIdle() {
+  return new Promise((resolve) => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(() => resolve(), { timeout: 2000 });
+    else setTimeout(resolve, 600);
+  });
+}
+
 function isMobileViewport() {
   return window.innerWidth < MOBILE_BREAKPOINT;
 }
@@ -614,30 +622,32 @@ export class DentalStageScene {
   }
 
   /**
-   * Procura os .glb em public/models/. No celular tenta primeiro a versão leve
+   * Carrega os .glb de public/models/. No celular tenta primeiro a versão leve
    * (implante-mobile.glb etc.) e, se ela não existir, usa a versão normal.
-   * Carrega um modelo por vez, na ordem em que aparecem na página.
+   * O primeiro (o da abertura) baixa na hora e aproveita o <link rel="preload"> do index.html;
+   * os outros só começam quando ele já apareceu e o navegador está livre, um por vez.
+   * Sem pergunta HEAD antes: cada modelo é um pedido só ao servidor.
    */
   async autoDetectGLBs() {
     const mobile = isMobileViewport();
-    for (const slot of MODEL_SLOTS) {
+    for (const [index, slot] of MODEL_SLOTS.entries()) {
+      if (index === 1) await whenIdle();
       const candidates = mobile ? [slot.file.replace(/\.glb$/, '-mobile.glb'), slot.file] : [slot.file];
+      let loaded = false;
       for (const file of candidates) {
         if (this.disposed) return;
-        const url = `/models/${file}`;
         try {
-          const res = await fetch(url, { method: 'HEAD' });
-          const type = res.headers.get('content-type') || '';
-          // Servidores com fallback de SPA respondem 200 com HTML para arquivos que não existem.
-          if (!res.ok || type.includes('text/html')) continue;
-          await this.loadGLBUrl(slot.key, url, file);
+          await this.loadGLBUrl(slot.key, `/models/${file}`, file);
+          loaded = true;
           break;
-        } catch (err) {
-          console.warn(`Não foi possível carregar ${url}:`, err);
+        } catch {
+          // arquivo ausente ou inválido: tenta o próximo da lista
         }
       }
+      if (this.disposed) return;
+      if (!loaded) console.warn(`Sem .glb para "${slot.key}": usando o modelo padrão desenhado no código.`);
       // Sem .glb para este modelo: usa o modelo padrão desenhado no código
-      if (!this.disposed) this.slots[slot.key].ready = true;
+      this.slots[slot.key].ready = true;
     }
   }
 
