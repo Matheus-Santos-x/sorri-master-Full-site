@@ -1099,7 +1099,7 @@ function TeamSection({ chapter }) {
         aria-label={`${team.length} profissionais`}
       >
         {team.map((person) => (
-          <li key={person.name} className="pro-card glow">
+          <li key={person.name} className="pro-card">
             <div className="pro-photo">
               {person.photo ? (
                 <img src={person.photo} alt={`Foto de ${person.name}`} loading="lazy" decoding="async" draggable={false} />

@@ -2932,3 +2932,33 @@ html.intro-on .intro-curtain {
     justify-content: center;
   }
 }
+
+/* Profissionais: o doutor fica direto sobre o fundo da página (foto sem fundo);
+   o card é só a parte de baixo, com nome e especialidade */
+.pro-card {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.pro-photo {
+  border-radius: 0;
+  overflow: visible;
+  background: none;
+}
+
+.pro-photo img {
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 18px 22px rgba(21, 24, 30, 0.08));
+}
+
+.pro-info {
+  flex: 0 0 auto;
+  padding: 18px 20px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 44px rgba(21, 24, 30, 0.07);
+}
