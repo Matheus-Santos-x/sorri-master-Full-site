@@ -16,11 +16,12 @@ export const CLINIC = {
   instagramUrl: CLIENTE.instagram.url,
   hours: CLIENTE.horarioTexto,
   /**
-   * Dentistas mostrados em "Quem somos", embaixo do botão "Falar com a equipe".
-   * Vazio ([]) = só aparece o convite para chamar a equipe no WhatsApp, sem nomes.
-   * Para mostrar alguém, coloque um bloco assim:
-   *   { name: 'Dra. Fulana', role: 'Ortodontia', cro: 'CROSP 000.000', photo: '/images/fulana.jpg' },
-   * (suba a foto em public/images/; com photo: null aparecem as iniciais).
+   * Dentistas da aba "Profissionais" (carrossel que se arrasta para o lado).
+   * Vazio ([]) = a aba não aparece no site nem no menu; em "Quem somos" fica só o convite do WhatsApp.
+   * Para mostrar alguém, coloque um bloco assim (um por dentista, na ordem em que devem aparecer):
+   *   { name: 'Dra. Fulana de Tal', role: 'Ortodontia', cro: 'CROSP 000.000', photo: '/images/equipe/fulana.webp' },
+   * Foto: suba em public/images/equipe/, de preferência em pé (4:5), com pelo menos 800 px de altura.
+   * Com photo: null aparecem as iniciais. O botão de cada card abre o WhatsApp já com o nome do dentista.
    */
   team: [],
   /**
@@ -50,7 +51,7 @@ export const MODEL_SLOTS = [
  */
 export const MOBILE_MODEL_SCALE = 0.95;
 
-export const CHAPTERS = [
+const ALL_CHAPTERS = [
   {
     id: 'abertura',
     layout: 'hero',
@@ -253,6 +254,34 @@ export const CHAPTERS = [
     },
   },
   {
+    id: 'profissionais',
+    layout: 'team',
+    index: '06',
+    navLabel: 'Profissionais',
+    hidden: CLINIC.team.length === 0, // sem dentistas cadastrados a aba não aparece
+    modelKey: null, // sem modelo 3D nesta seção
+    themeBg: '#f5f2ec',
+    themeGlow: 'rgba(182, 145, 88, 0.13)',
+    eyebrow: 'Capítulo 06 · Profissionais',
+    title: 'Quem cuida do seu sorriso.',
+    body: 'Conheça os dentistas da Sorri Master e chame no WhatsApp quem você quer que cuide do seu caso.',
+    align: 'center',
+    stage: {
+      cameraPos: [0.4, 0.5, 6.4],
+      cameraTarget: [0.75, -0.05, 0],
+      fov: 34,
+      modelPos: [-1.15, -0.02, 0],
+      modelRot: [0.3, 0.55, 0.02],
+      explode: 0.0,
+      mobile: {
+        cameraPos: [0, 0.6, 8.4],
+        cameraTarget: [0, -0.4, 0],
+        fov: 42,
+        modelPos: [0, 0.9, -0.4],
+      },
+    },
+  },
+  {
     id: 'como-funciona',
     layout: 'steps',
     index: '06',
@@ -380,3 +409,12 @@ export const CHAPTERS = [
     },
   },
 ];
+
+/**
+ * Capítulos que aparecem no site. Os números ("01", "Capítulo 06 · ...") seguem a ordem real,
+ * então esconder uma aba (hidden) não deixa buraco na contagem.
+ */
+export const CHAPTERS = ALL_CHAPTERS.filter((ch) => !ch.hidden).map((ch, i) => {
+  const index = String(i + 1).padStart(2, '0');
+  return { ...ch, index, eyebrow: ch.eyebrow.replace(/^Capítulo \d+/, `Capítulo ${index}`) };
+});

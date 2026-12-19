@@ -4,6 +4,8 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Box,
   MapPin,
@@ -590,6 +592,8 @@ export default function App() {
             <div className="wrap">
               {ch.layout === 'about' ? (
                 <AboutSection chapter={ch} />
+              ) : ch.layout === 'team' ? (
+                <TeamSection chapter={ch} />
               ) : ch.layout === 'steps' ? (
                 <StepsSection chapter={ch} />
               ) : ch.layout === 'faq' ? (
@@ -857,7 +861,7 @@ function AboutSection({ chapter }) {
             <MessageCircle size={16} />
             <span>Falar com a equipe no WhatsApp</span>
           </a>
-          {CLINIC.team.length > 0 && (
+          {false && (
           <ul className="team-list">
             {CLINIC.team.map((person) => (
               <li key={person.name} className="team-card">
@@ -895,6 +899,160 @@ function AboutSection({ chapter }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Aba "Profissionais": carrossel que se arrasta para o lado. Quando nem todos cabem na tela,
+ * o último card visível fica metade para dentro e metade para fora (convite para arrastar).
+ * Celular: arrasta com o dedo (rolagem nativa com encaixe). Computador: setas, roda lateral e
+ * arrastar com o mouse.
+ */
+function TeamSection({ chapter }) {
+  const trackRef = useRef(null);
+  const barRef = useRef(null);
+  const [fits, setFits] = useState(true);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const team = CLINIC.team;
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = track.scrollWidth - track.clientWidth;
+      const nextFits = max <= 2;
+      setFits((prev) => (prev !== nextFits ? nextFits : prev));
+      const p = max > 0 ? track.scrollLeft / max : 0;
+      if (barRef.current) {
+        const visible = track.clientWidth / Math.max(1, track.scrollWidth);
+        barRef.current.style.transform = `translateX(${(p * (1 / visible - 1) * 100).toFixed(2)}%)`;
+        barRef.current.style.width = `${(visible * 100).toFixed(2)}%`;
+      }
+      const start = track.scrollLeft <= 2;
+      const end = track.scrollLeft >= max - 2;
+      setEdges((prev) => (prev.start !== start || prev.end !== end ? { start, end } : prev));
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    track.addEventListener('scroll', schedule, { passive: true });
+    const ro = new ResizeObserver(schedule);
+    ro.observe(track);
+
+    // Computador: arrastar com o mouse (no celular o dedo já arrasta nativamente)
+    const drag = { on: false, x: 0, left: 0, moved: false };
+    const onDown = (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag.on = true;
+      drag.moved = false;
+      drag.x = e.clientX;
+      drag.left = track.scrollLeft;
+      track.classList.add('is-dragging');
+    };
+    const onMove = (e) => {
+      if (!drag.on) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 4) drag.moved = true;
+      track.scrollLeft = drag.left - dx;
+    };
+    const onUp = () => {
+      if (!drag.on) return;
+      drag.on = false;
+      track.classList.remove('is-dragging');
+    };
+    // Depois de arrastar, o soltar do mouse não pode "clicar" no botão do card
+    const onClickCapture = (e) => {
+      if (drag.moved) {
+        e.preventDefault();
+        e.stopPropagation();
+        drag.moved = false;
+      }
+    };
+    track.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    track.addEventListener('click', onClickCapture, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      track.removeEventListener('scroll', schedule);
+      track.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      track.removeEventListener('click', onClickCapture, true);
+    };
+  }, []);
+
+  const go = (dir) => {
+    const track = trackRef.current;
+    const card = track?.querySelector('.pro-card');
+    if (!track || !card) return;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    track.scrollBy({ left: dir * (card.offsetWidth + gap), behavior: 'smooth' });
+  };
+
+  return (
+    <div className="info-panel team-panel chapter-animate">
+      <div className="team-panel-head">
+        <div className="team-panel-intro">
+          <SectionHeading chapter={chapter} />
+        </div>
+        {!fits && (
+          <div className="team-arrows" aria-label="Navegar pelos profissionais">
+            <button type="button" className="team-arrow" onClick={() => go(-1)} disabled={edges.start} aria-label="Profissionais anteriores">
+              <ArrowLeft size={18} />
+            </button>
+            <button type="button" className="team-arrow" onClick={() => go(1)} disabled={edges.end} aria-label="Próximos profissionais">
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <ul
+        ref={trackRef}
+        className={`team-track ${fits ? 'is-fit' : ''} ${team.length <= 3 ? 'is-few' : ''}`}
+        aria-label={`${team.length} profissionais`}
+      >
+        {team.map((person) => (
+          <li key={person.name} className="pro-card glow">
+            <div className="pro-photo">
+              {person.photo ? (
+                <img src={person.photo} alt={`Foto de ${person.name}`} loading="lazy" decoding="async" draggable={false} />
+              ) : (
+                <span className="pro-monogram" aria-hidden="true">
+                  {initials(person.name)}
+                </span>
+              )}
+            </div>
+            <div className="pro-info">
+              <h3 className="pro-name">{person.name}</h3>
+              {person.role && <p className="pro-role">{person.role}</p>}
+              {person.cro && <p className="pro-cro">{person.cro}</p>}
+            </div>
+            <a
+              className="pro-cta"
+              href={buildWhatsappUrl(`Olá! Gostaria de agendar uma avaliação com ${person.name} na Sorri Master.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              draggable={false}
+            >
+              <MessageCircle size={15} />
+              <span>Agendar pelo WhatsApp</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      {!fits && (
+        <div className="team-progress" aria-hidden="true">
+          <span ref={barRef} className="team-progress-bar" />
+        </div>
+      )}
     </div>
   );
 }

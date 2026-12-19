@@ -924,6 +924,11 @@ export class DentalStageScene {
     const damp = 1 - Math.exp(-7.5 * dt);
 
     this.currentProgress = lerp(this.currentProgress, this.targetProgress, damp);
+    // Teto de atraso (0,4 capítulo): rolando rápido até o topo, os modelos acompanham a página em vez de
+    // ficarem para trás e passarem todos acelerados depois que ela parou
+    const maxLag = 0.4 / Math.max(1, CHAPTERS.length - 1);
+    if (this.targetProgress - this.currentProgress > maxLag) this.currentProgress = this.targetProgress - maxLag;
+    else if (this.currentProgress - this.targetProgress > maxLag) this.currentProgress = this.targetProgress + maxLag;
     this.pointer.smoothX = lerp(this.pointer.smoothX, this.pointer.x, 1 - Math.exp(-4.5 * dt));
     this.pointer.smoothY = lerp(this.pointer.smoothY, this.pointer.y, 1 - Math.exp(-4.5 * dt));
 

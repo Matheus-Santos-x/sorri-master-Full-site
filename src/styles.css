@@ -1259,6 +1259,225 @@ html.is-inspecting body {
   color: var(--ink-muted);
 }
 
+/* ---------- Aba Profissionais: carrossel com o último card metade para fora ---------- */
+.team-panel {
+  --pro-gap: 20px;
+  --pro-visible: 3.5; /* 3 inteiros + metade do próximo */
+}
+
+.team-panel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.team-panel-intro {
+  max-width: 640px;
+}
+
+.team-arrows {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.team-arrow {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-strong);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.25s var(--ease-out), border-color 0.25s var(--ease-out), opacity 0.25s var(--ease-out);
+}
+
+.team-arrow:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.team-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.team-arrow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* A faixa vai de ponta a ponta da tela: o card cortado some na borda da tela, não no meio do conteúdo */
+.team-track {
+  --edge: max(24px, calc((100vw - 1240px) / 2));
+  list-style: none;
+  display: flex;
+  gap: var(--pro-gap);
+  margin: 36px calc(50% - 50vw) 0;
+  padding: 6px var(--edge) 18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--edge);
+  scrollbar-width: none;
+  cursor: grab;
+  touch-action: pan-x pan-y;
+}
+
+.team-track::-webkit-scrollbar {
+  display: none;
+}
+
+.team-track.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.team-track.is-fit {
+  justify-content: center;
+  cursor: auto;
+}
+
+.pro-card {
+  /* largura = espaço da borda esquerda até a borda da tela, dividido para caber N cards e meio */
+  flex: 0 0 calc((100vw - var(--edge) - var(--pro-gap) * (var(--pro-visible) - 0.5)) / var(--pro-visible));
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 44px rgba(21, 24, 30, 0.07);
+}
+
+/* Até 3 profissionais no computador: cabem todos, sem card cortado */
+.team-track.is-few .pro-card {
+  flex-basis: calc((min(1240px, 100vw - 48px) - var(--pro-gap) * 2) / 3);
+}
+
+.pro-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: calc(var(--radius-lg) - 8px);
+  overflow: hidden;
+  background: linear-gradient(160deg, #fbf8f2, #efe7da);
+}
+
+.pro-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.pro-monogram {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6vw, 4.4rem);
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.pro-info {
+  padding: 16px 6px 0;
+  flex: 1;
+}
+
+.pro-name {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.pro-role {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.pro-cro {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+}
+
+.pro-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 6px 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.pro-cta:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pro-cta:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.team-progress {
+  position: relative;
+  height: 2px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.team-progress-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+@media (max-width: 959px) {
+  .team-panel {
+    --pro-gap: 14px;
+    --pro-visible: 1.5; /* 1 inteiro + metade do próximo */
+  }
+  .team-track {
+    --edge: 24px;
+    margin-top: 24px;
+  }
+  .team-track.is-few .pro-card {
+    flex-basis: calc((100vw - 48px - var(--pro-gap) * 1) / 1.5);
+  }
+  .team-arrows {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 959px) {
+  .team-panel {
+    --pro-visible: 2.5;
+  }
+  .team-track.is-few .pro-card {
+    flex-basis: calc((100vw - 48px - var(--pro-gap) * 2) / 2.5);
+  }
+}
+
 .location-card {
   display: flex;
   gap: 14px;
