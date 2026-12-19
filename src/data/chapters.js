@@ -23,7 +23,12 @@ export const CLINIC = {
    * Foto: suba em public/images/equipe/, de preferência em pé (4:5), com pelo menos 800 px de altura.
    * Com photo: null aparecem as iniciais. O botão de cada card abre o WhatsApp já com o nome do dentista.
    */
-  team: [],
+  team: [
+    { name: 'Dra. Mariana Lopes', role: 'Implantes dentários', photo: '/images/equipe/mariana-lopes.webp' },
+    { name: 'Dr. Rafael Moreira', role: 'Ortodontia', photo: '/images/equipe/rafael-moreira.webp' },
+    { name: 'Dra. Elena Vasconcelos', role: 'Estética e lentes de contato', photo: '/images/equipe/elena-vasconcelos.webp' },
+    { name: 'Dr. Thiago Andrade', role: 'Próteses e reabilitação oral', photo: '/images/equipe/thiago-andrade.webp' },
+  ],
   /**
    * Vídeo da clínica em "Quem somos". Suba o arquivo em public/videos/ e preencha, por exemplo:
    * aboutVideo: { src: '/videos/clinica.mp4', poster: '/images/clinica.jpg', aspect: '16 / 9' },
@@ -57,7 +62,8 @@ const ALL_CHAPTERS = [
     layout: 'hero',
     index: '01',
     navLabel: 'Início',
-    modelKey: 'implante',
+    // A abertura fica sem 3D: o implante surge pela esquerda quando a página desce para os implantes
+    modelKey: null,
     themeBg: '#f7f5f0',
     themeGlow: 'rgba(182, 145, 88, 0.14)',
     eyebrow: 'Odontologia Avançada · Lençóis Paulista',
@@ -73,14 +79,15 @@ const ALL_CHAPTERS = [
       cameraPos: [0.0, 0.3, 6.2],
       cameraTarget: [-0.85, 0.0, 0],
       fov: 35,
-      modelPos: [0.95, 0.02, 0],
+      // posição de onde o implante parte (à esquerda) quando surge descendo para os implantes
+      modelPos: [-1.6, 0.02, 0],
       modelRot: [0.1, -0.4, 0.05],
       explode: 0.0,
       mobile: {
-        cameraPos: [0, 0.2, 8.0],
-        cameraTarget: [0, -0.2, 0],
+        cameraPos: [0, 0.2, 11.0],
+        cameraTarget: [0, -0.45, 0],
         fov: 40,
-        modelPos: [0.5, 0.62, 0],
+        modelPos: [-1.6, 0.42, 0],
       },
     },
   },
@@ -126,12 +133,12 @@ const ALL_CHAPTERS = [
       modelPos: [1.18, 0.05, 0],
       modelRot: [0.15, 1.45, -0.04],
       explode: 0,
-      // Celular: câmera um pouco mais longe para o implante caber acima do texto
+      // Celular: o implante trava à direita, ao lado do título, sem passar por cima do texto
       mobile: {
-        cameraPos: [0, 0.2, 9.5],
+        cameraPos: [0, 0.2, 11.0],
         cameraTarget: [0, -0.45, 0],
         fov: 40,
-        modelPos: [0, 0.7, 0],
+        modelPos: [1.3, 0.42, 0],
       },
     },
   },

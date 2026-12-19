@@ -46,7 +46,12 @@ function buildWhatsappUrl(message) {
 const DEFAULT_WHATSAPP_MESSAGE = 'Olá! Vi o site da Sorri Master e gostaria de agendar uma avaliação.';
 
 /** Primeiro capítulo sem modelo 3D (Quem somos). */
-const FIRST_NO_MODEL_INDEX = Math.max(0, CHAPTERS.findIndex((ch) => !ch.modelKey));
+// Primeira seção sem 3D depois das seções com 3D (a abertura também não tem modelo, mas vem antes)
+const FIRST_MODEL_INDEX = Math.max(0, CHAPTERS.findIndex((ch) => ch.modelKey));
+const FIRST_NO_MODEL_INDEX = Math.max(
+  0,
+  CHAPTERS.findIndex((ch, i) => i > FIRST_MODEL_INDEX && !ch.modelKey)
+);
 
 function initials(name) {
   return name
@@ -228,10 +233,22 @@ export default function App() {
           const next = sections[i + 1];
           if (!CHAPTERS[i].modelKey || CHAPTERS[i + 1].modelKey || !next) continue;
           const span = anchors[i + 1].s - anchors[i].e || 1;
-          const nextTop = next.getBoundingClientRect().top + window.scrollY;
-          // referência = scroll + vh/2; topo da seção seguinte a 80% e a 35% da altura da tela
-          const start = (nextTop - 0.3 * vh - anchors[i].e) / span;
-          const end = (nextTop + 0.15 * vh - anchors[i].e) / span;
+          const ref = vh / 2 - vh * STAGE_DELAY_VH; // referência = scroll + isto
+          let start;
+          let end;
+          // Próteses: a dentadura some enquanto o card "Girar a prótese em 360°" sobe até ela
+          // (começa com o card a 62% da tela e termina quando a linha de baixo dele passa de 30%)
+          const inspect = sections[i]?.querySelector('.inspect-card');
+          if (inspect) {
+            const r = inspect.getBoundingClientRect();
+            start = (r.top + window.scrollY - 0.62 * vh + ref - anchors[i].e) / span;
+            end = (r.bottom + window.scrollY - 0.3 * vh + ref - anchors[i].e) / span;
+          } else {
+            const nextTop = next.getBoundingClientRect().top + window.scrollY;
+            // topo da seção seguinte a 80% e a 35% da altura da tela
+            start = (nextTop - 0.3 * vh - anchors[i].e) / span;
+            end = (nextTop + 0.15 * vh - anchors[i].e) / span;
+          }
           fades[i] = [Math.max(0, start), Math.min(1, Math.max(end, start + 0.05))];
         }
       }
@@ -685,7 +702,7 @@ export default function App() {
           {idx === FIRST_NO_MODEL_INDEX && <TreatmentsMarquee />}
           <section
             id={ch.id}
-            className={`chapter chapter--${ch.layout} ${ch.modelKey ? '' : 'chapter--no-model'} ${
+            className={`chapter chapter--${ch.layout} ${ch.modelKey || ch.layout === 'hero' ? '' : 'chapter--no-model'} ${
               ch.pinned ? 'chapter--pinned' : ''
             }`}
           >
