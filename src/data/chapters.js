@@ -24,10 +24,10 @@ export const CLINIC = {
    * Com photo: null aparecem as iniciais. O botão de cada card abre o WhatsApp já com o nome do dentista.
    */
   team: [
-    { name: 'Dra. Mariana Lopes', role: 'Implantes dentários', photo: '/images/equipe/mariana-lopes.webp' },
-    { name: 'Dr. Rafael Moreira', role: 'Ortodontia', photo: '/images/equipe/rafael-moreira.webp' },
-    { name: 'Dra. Elena Vasconcelos', role: 'Estética e lentes de contato', photo: '/images/equipe/elena-vasconcelos.webp' },
-    { name: 'Dr. Thiago Andrade', role: 'Próteses e reabilitação oral', photo: '/images/equipe/thiago-andrade.webp' },
+    { name: 'Dra. Mariana Lopes', role: 'Implantes dentários', photo: '/images/equipe/mariana-lopes-recorte.webp' },
+    { name: 'Dr. Rafael Moreira', role: 'Ortodontia', photo: '/images/equipe/rafael-moreira-recorte.webp' },
+    { name: 'Dra. Elena Vasconcelos', role: 'Estética e lentes de contato', photo: '/images/equipe/elena-vasconcelos-recorte.webp' },
+    { name: 'Dr. Thiago Andrade', role: 'Próteses e reabilitação oral', photo: '/images/equipe/thiago-andrade-recorte.webp' },
   ],
   /**
    * Vídeo da clínica em "Quem somos". Suba o arquivo em public/videos/ e preencha, por exemplo:
