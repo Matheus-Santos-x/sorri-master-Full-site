@@ -62,6 +62,9 @@ function initials(name) {
  * usando a posição real de cada seção. Assim, seções de alturas diferentes
  * (como as Dúvidas, que crescem quando abertas) continuam sincronizadas com o 3D.
  */
+/** Quanto (fração da altura da tela) o 3D atrasa em relação à página antes de trocar de modelo. */
+const STAGE_DELAY_VH = 0.18;
+
 function stageValueAt(anchors, reference) {
   const last = anchors.length - 1;
   if (!anchors.length || reference <= anchors[0]) return 0;
@@ -161,13 +164,15 @@ export default function App() {
     let anchors = [];
 
     const syncStage = (scrollY, immediate = false) => {
-      const value = stageValueAt(anchors, scrollY + window.innerHeight / 2);
+      const vh = window.innerHeight;
+      // O 3D troca de modelo um pouco mais abaixo na rolagem (STAGE_DELAY_VH da altura da tela)
+      const value = stageValueAt(anchors, scrollY + vh / 2 - vh * STAGE_DELAY_VH);
       pending.progress = value / (CHAPTERS.length - 1);
       stage?.setProgress(pending.progress, { immediate });
       // Brilho do fundo: bem fraco enquanto o 3D aparece, ganha força a partir do capítulo 5
       const aurora = 0.14 + 0.86 * Math.min(1, Math.max(0, (value - (FIRST_NO_MODEL_INDEX - 1.4)) / 1.2));
       document.documentElement.style.setProperty('--aurora', aurora.toFixed(3));
-      const idx = Math.round(value);
+      const idx = Math.round(stageValueAt(anchors, scrollY + vh / 2));
       setActiveIndex((prev) => (prev !== idx ? idx : prev));
     };
 
