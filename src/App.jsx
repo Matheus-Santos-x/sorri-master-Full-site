@@ -968,67 +968,17 @@ function AboutSection({ chapter }) {
         </ul>
       </div>
 
-      <div className="about-media reveal-group">
-        {video && (
-          <div className="about-video" style={{ aspectRatio: video.aspect || '16 / 9' }}>
+      {/* Vídeo da clínica (opcional). "Nossa equipe" e "Onde estamos" saíram: a equipe tem a própria
+          seção e o endereço está no agendamento e no rodapé */}
+      {video && (
+        <div className="about-media reveal-group">
+          <div className="about-video reveal-item" style={{ aspectRatio: video.aspect || '16 / 9' }}>
             <video src={video.src} poster={video.poster} controls playsInline preload="none">
               Seu navegador não conseguiu abrir o vídeo.
             </video>
           </div>
-        )}
-
-        <div className="team reveal-item">
-          <h3 className="team-title">Nossa equipe</h3>
-          <p className="team-text">
-            A Sorri Master tem uma equipe de dentistas. Chame no WhatsApp e veja quem pode cuidar do seu caso.
-          </p>
-          <a
-            className="btn btn-secondary team-cta"
-            href={buildWhatsappUrl('Olá! Gostaria de conhecer os dentistas da Sorri Master que podem me atender.')}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle size={16} />
-            <span>Falar com a equipe no WhatsApp</span>
-          </a>
-          {false && (
-          <ul className="team-list">
-            {CLINIC.team.map((person) => (
-              <li key={person.name} className="team-card">
-                {person.photo ? (
-                  <img className="team-photo" src={person.photo} alt={`Foto de ${person.name}`} loading="lazy" decoding="async" />
-                ) : (
-                  <span className="team-monogram" aria-hidden="true">
-                    {initials(person.name)}
-                  </span>
-                )}
-                <div className="team-info">
-                  <strong>{person.name}</strong>
-                  <span>{person.role}</span>
-                  {person.cro && <span className="team-cro">{person.cro}</span>}
-                </div>
-              </li>
-            ))}
-          </ul>
-          )}
         </div>
-
-        <div className="location-card glow reveal-item">
-          <MapPin size={18} aria-hidden="true" />
-          <div>
-            <h3>Onde estamos</h3>
-            <p>
-              {CLINIC.address}
-              <br />
-              {CLINIC.city} · CEP {CLINIC.cep}
-            </p>
-            <a href={CLINIC.mapsUrl} target="_blank" rel="noopener noreferrer">
-              <span>Como chegar</span>
-              <ArrowUpRight size={14} />
-            </a>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

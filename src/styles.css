@@ -2863,3 +2863,24 @@ html.intro-on .intro-curtain {
   color: var(--accent-text);
   opacity: 0;
 }
+
+/* Quem somos sem vídeo: o texto e os valores ocupam a largura toda (valores lado a lado no PC) */
+.about-panel:not(:has(.about-media)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 960px) {
+  .about-panel:not(:has(.about-media)) .values-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 40px;
+  }
+
+  .about-panel:not(:has(.about-media)) .values-list li {
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.about-panel:not(:has(.about-media)) .chapter-title {
+  max-width: 18ch;
+}
