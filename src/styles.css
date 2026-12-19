@@ -2962,3 +2962,10 @@ html.intro-on .intro-curtain {
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 18px 44px rgba(21, 24, 30, 0.07);
 }
+
+/* O jaleco termina um pouco para dentro do card de baixo (a foto fica 88% da largura, centralizada) */
+.pro-photo img {
+  display: block;
+  width: 88%;
+  margin: 0 auto;
+}
