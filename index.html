@@ -38,8 +38,14 @@
       // O HTML já chega pronto (pré-renderizado). Esta classe esconde só o título e os itens da
       // abertura até a animação de entrada começar, para não piscar. Se o JS falhar, tudo aparece em 3,5 s.
       document.documentElement.classList.add('js-anim');
+      // Abertura com o nome (uma vez por visita, só quando a página abre no topo)
+      try {
+        if (!sessionStorage.getItem('sm-abertura') && !location.hash && window.scrollY < 10) {
+          document.documentElement.classList.add('intro-on');
+        }
+      } catch (e) {}
       setTimeout(function () {
-        if (!window.__appReady) document.documentElement.classList.remove('js-anim');
+        if (!window.__appReady) document.documentElement.classList.remove('js-anim', 'intro-on');
       }, 3500);
     </script>
   </head>

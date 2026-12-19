@@ -57,6 +57,53 @@ body {
   transition: background 0.9s ease;
 }
 
+/* Fundo vivo: corda desfocada com filete de luz, textura de linho e grade fina (components/LiveBackground.jsx) */
+.live-bg {
+  position: fixed;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 100lvh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.live-bg-corda {
+  position: absolute;
+  inset: -48px;
+  width: calc(100% + 96px);
+  height: calc(100% + 96px);
+  filter: blur(26px);
+}
+
+.live-bg-textura {
+  position: absolute;
+  inset: -160px;
+  background-repeat: repeat;
+  background-size: 160px 160px;
+  mix-blend-mode: multiply;
+  opacity: 0.36;
+  will-change: transform;
+}
+
+.live-bg-grade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 959px) {
+  .live-bg-corda {
+    filter: blur(18px);
+  }
+}
+
+.live-bg-corda.is-blur-interno {
+  filter: none;
+}
+
 /* Persistent 3D WebGL canvas */
 .webgl-canvas {
   position: fixed;
@@ -2190,14 +2237,12 @@ textarea {
 }
 
 /* HTML pré-renderizado: o título e os itens da abertura ficam escondidos só até a entrada do GSAP
-   começar (index.html põe js-anim no <html>; App.jsx tira). Com "reduzir movimento" nada se esconde. */
-@media (prefers-reduced-motion: no-preference) {
-  html.js-anim .hero-title .word > span {
-    transform: translateY(110%);
-  }
-  html.js-anim .hero-reveal {
-    opacity: 0;
-  }
+   começar (index.html põe js-anim no <html>; App.jsx tira). */
+html.js-anim .hero-title .word > span {
+  transform: translateY(110%);
+}
+html.js-anim .hero-reveal {
+  opacity: 0;
 }
 
 /* Seletor de tratamento com a cara do site (no lugar da lista nativa do navegador).
@@ -2380,4 +2425,441 @@ textarea {
   .subject-select-check {
     transition: none;
   }
+}
+
+/* ============ Implantes: seção presa que destrava uma camada por vez ============
+   App.jsx põe data-camada (0 a 3) e --pin (0 a 1) na seção enquanto ela é rolada.
+   Sem JavaScript o atributo não existe e as três camadas aparecem normais. */
+.chapter--pinned {
+  display: block;
+  min-height: 0;
+  height: 300vh;
+  height: 300svh;
+  padding: 0;
+}
+
+.chapter--pinned > .wrap {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 104px 0 56px;
+}
+
+.chapter--pinned .chapter-grid {
+  width: 100%;
+}
+
+.layer-meter {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.layer-meter-num {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.layer-meter-num::before {
+  content: '0';
+}
+
+[data-camada='1'] .layer-meter-num::before { content: '1'; }
+[data-camada='2'] .layer-meter-num::before { content: '2'; }
+[data-camada='3'] .layer-meter-num::before { content: '3'; }
+
+.layer-meter-bar {
+  position: relative;
+  flex: 1;
+  max-width: 180px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.layer-meter-bar i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #c9a46d, var(--accent));
+  transform-origin: left center;
+  transform: scaleX(var(--pin, 0));
+}
+
+/* Camada ainda trancada: apagada e fora de foco */
+[data-camada] .callout-card {
+  opacity: 0.32;
+  filter: blur(3px);
+  transform: translateX(-14px) scale(0.98);
+  transition:
+    opacity 0.6s var(--ease-out),
+    filter 0.6s var(--ease-out),
+    transform 0.6s var(--ease-out),
+    border-color 0.6s var(--ease-out),
+    box-shadow 0.6s var(--ease-out);
+}
+
+/* Destravada: nítida e no lugar */
+[data-camada='1'] .callout-card:nth-child(1),
+[data-camada='2'] .callout-card:nth-child(-n + 2),
+[data-camada='3'] .callout-card {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* A que acabou de destravar ganha a borda dourada (é a peça que está se movendo no 3D) */
+[data-camada='1'] .callout-card:nth-child(1),
+[data-camada='2'] .callout-card:nth-child(2),
+[data-camada='3'] .callout-card:nth-child(3) {
+  border-color: rgba(166, 124, 70, 0.55);
+  box-shadow: 0 14px 38px rgba(166, 124, 70, 0.16);
+}
+
+@media (max-width: 959px) {
+  .chapter--pinned {
+    height: 260vh;
+    height: 260svh;
+    padding: 0;
+  }
+
+  .chapter--pinned > .wrap {
+    align-items: flex-end;
+    padding: 0 0 calc(88px + env(safe-area-inset-bottom));
+  }
+
+  /* No celular a seção presa mostra só título e camadas: o texto longo não cabe junto com o 3D */
+  .chapter--pinned .chapter-body {
+    display: none;
+  }
+
+  .layer-meter {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 959px) {
+  /* Celular: as três camadas ocupam o mesmo lugar e aparece a que a rolagem destravou */
+  .chapter--pinned .callout-list {
+    display: grid;
+  }
+
+  .chapter--pinned .callout-list .callout-card {
+    grid-area: 1 / 1;
+  }
+
+  [data-camada] .callout-card {
+    transform: translateY(10px);
+  }
+
+  [data-camada] .callout-card:not(:first-child) {
+    opacity: 0;
+  }
+
+  [data-camada='1'] .callout-card:nth-child(n),
+  [data-camada='2'] .callout-card:nth-child(n),
+  [data-camada='3'] .callout-card:nth-child(n) {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(10px);
+  }
+
+  [data-camada='1'] .callout-card:nth-child(1),
+  [data-camada='2'] .callout-card:nth-child(2),
+  [data-camada='3'] .callout-card:nth-child(3) {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  .chapter--pinned .chapter-title {
+    font-size: 2.05rem;
+  }
+}
+
+/* ============ Como funciona: passos que andam para o lado enquanto a seção fica presa ============
+   A altura da seção vem do StepsSection (App.jsx): tela presa + distância que os cards andam. */
+.chapter--steps {
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
+
+.chapter--steps > .wrap {
+  width: 100%;
+  height: 100%;
+}
+
+.process-sticky {
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 40px;
+  padding: 112px 0 56px;
+  overflow: hidden;
+}
+
+.process-head {
+  width: var(--wrap);
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  pointer-events: auto;
+}
+
+.process-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+}
+
+.process-meter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 160px;
+}
+
+.process-counter {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.process-counter-total {
+  color: var(--ink-muted);
+  font-size: 1.3rem;
+}
+
+.process-bar {
+  position: relative;
+  width: 160px;
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.process-bar-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #c9a46d, var(--accent));
+  transform-origin: left center;
+  transform: scaleX(0.25);
+}
+
+.process-viewport {
+  overflow: hidden;
+}
+
+.process-track {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  list-style: none;
+  padding: 10px max(24px, calc((100vw - 1240px) / 2));
+  will-change: transform;
+}
+
+.process-card {
+  --d: 1;
+  flex: 0 0 420px;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  padding: 32px 30px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 24px 50px -34px rgba(21, 24, 30, 0.28);
+  pointer-events: auto;
+  transform: scale(calc(1 - var(--d) * 0.06));
+  opacity: calc(1 - var(--d) * 0.45);
+  transition: border-color 0.4s ease, background-color 0.4s ease;
+}
+
+.process-card.is-active {
+  border-color: rgba(166, 124, 70, 0.5);
+  background: var(--surface-strong);
+}
+
+.process-card-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.process-num {
+  font-family: var(--font-display);
+  font-size: 3.4rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.process-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent) 0%, rgba(166, 124, 70, 0) 100%);
+  transform-origin: left center;
+  transform: scaleX(calc(1 - var(--d)));
+}
+
+.process-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 26px 0 12px;
+  color: var(--ink);
+}
+
+.process-card p {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 959px) {
+  .chapter--steps {
+    padding: 0;
+  }
+
+  .process-sticky {
+    justify-content: flex-start;
+    gap: 24px;
+    padding: calc(84px + env(safe-area-inset-top)) 0 calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .process-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+  }
+
+  .process-head .chapter-body {
+    display: none;
+  }
+
+  .process-head .chapter-title {
+    font-size: clamp(2rem, 8.4vw, 2.5rem);
+  }
+
+  .process-meter {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .process-counter {
+    font-size: 2rem;
+  }
+
+  .process-bar {
+    flex: 1;
+    max-width: 200px;
+  }
+
+  .process-track {
+    gap: 14px;
+    padding-inline: 20px;
+  }
+
+  .process-card {
+    flex-basis: min(82vw, 340px);
+    min-height: 0;
+    padding: 24px 22px;
+  }
+
+  .process-num {
+    font-size: 2.8rem;
+  }
+
+  .process-card h3 {
+    font-size: 1.5rem;
+    margin-top: 18px;
+  }
+}
+
+/* Os cards que chegam pelos lados são movidos pelo GSAP: sem transição no transform para não atrasar */
+.specialty-card,
+.chapter:not(.chapter--pinned) .callout-card {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Nada que entra pelo lado pode alargar a página no celular */
+.story-main {
+  overflow-x: clip;
+}
+
+/* ============ Abertura: o nome sai do desfoque e um círculo se abre para o site ============
+   index.html põe intro-on no <html> (uma vez por visita); App.jsx tira quando o círculo termina. */
+.intro-curtain {
+  --hole: 0vmax;
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 60% at 50% 46%, rgba(212, 180, 131, 0.22), transparent 70%),
+    #f6f3ed;
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+  mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+}
+
+html.intro-on .intro-curtain {
+  display: flex;
+}
+
+.intro-name {
+  display: flex;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(3.2rem, 11vw, 8.5rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.intro-letter {
+  display: inline-block;
+  opacity: 0;
+}
+
+.intro-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  opacity: 0;
 }

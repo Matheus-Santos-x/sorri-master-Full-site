@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { CHAPTERS, CLINIC, MODEL_SLOTS, MOBILE_BREAKPOINT } from './data/chapters.js';
+import { LiveBackground } from './components/LiveBackground.jsx';
 import { SubjectSelect } from './components/SubjectSelect.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -65,14 +66,18 @@ function initials(name) {
 /** Quanto (fração da altura da tela) o 3D atrasa em relação à página antes de trocar de modelo. */
 const STAGE_DELAY_VH = 0.18;
 
+// Cada âncora é { s, e }: entre s e e o 3D fica parado no capítulo (seção presa); entre o e de um
+// e o s do seguinte ele viaja. Seção comum: s = e.
 function stageValueAt(anchors, reference) {
   const last = anchors.length - 1;
-  if (!anchors.length || reference <= anchors[0]) return 0;
+  if (!anchors.length || reference <= anchors[0].e) return 0;
   for (let i = 0; i < last; i++) {
-    if (reference < anchors[i + 1]) {
-      const span = anchors[i + 1] - anchors[i] || 1;
-      return i + (reference - anchors[i]) / span;
+    if (reference < anchors[i + 1].s) {
+      if (reference <= anchors[i].e) return i;
+      const span = anchors[i + 1].s - anchors[i].e || 1;
+      return i + (reference - anchors[i].e) / span;
     }
+    if (reference <= anchors[i + 1].e) return i + 1;
   }
   return last;
 }
@@ -86,8 +91,22 @@ function sectionAnchor(el) {
   const rect = el.getBoundingClientRect();
   const top = rect.top + window.scrollY;
   const vh = window.innerHeight;
-  if (window.innerWidth < MOBILE_BREAKPOINT) return top + vh * 0.2;
-  return top + Math.min(rect.height, vh) / 2;
+  // Seção presa: o 3D chega quando ela encosta no topo e fica no capítulo até ela soltar
+  // (referência = scroll + vh/2 - atraso, a mesma de syncStage)
+  if (el.classList.contains('chapter--pinned')) {
+    const ref = vh / 2 - vh * STAGE_DELAY_VH;
+    return { s: top + ref, e: top + rect.height - vh + ref };
+  }
+  const a = window.innerWidth < MOBILE_BREAKPOINT ? top + vh * 0.2 : top + Math.min(rect.height, vh) / 2;
+  return { s: a, e: a };
+}
+
+/** Progresso 0..1 de uma seção presa (0 quando encosta no topo, 1 quando solta). */
+function pinnedProgress(el, scrollY) {
+  if (!el) return 0;
+  const top = el.getBoundingClientRect().top + scrollY;
+  const run = el.offsetHeight - window.innerHeight;
+  return run > 0 ? Math.min(1, Math.max(0, (scrollY - top) / run)) : 0;
 }
 
 export default function App() {
@@ -129,7 +148,7 @@ export default function App() {
     // aparece e responde sem esperar por ele. Até a cena chegar, o scroll guarda o estado.
     let stage = null;
     let disposed = false;
-    const pending = { progress: 0, fades: {} };
+    const pending = { progress: 0, layers: 0, fades: {} };
     import('./scene/DentalStageScene.js').then(({ DentalStageScene }) => {
       if (disposed) return;
       stage = new DentalStageScene(canvas, {
@@ -137,6 +156,7 @@ export default function App() {
       });
       stage.setExitFades(pending.fades);
       stage.setProgress(pending.progress, { immediate: true });
+      stage.setLayerProgress(pending.layers, { immediate: true });
       sceneRef.current = stage;
       // Para conferir a cena pelo console do navegador quando o site é aberto com ?modelos
       if (isModelToolsUrl()) window.__stage = stage;
@@ -161,7 +181,10 @@ export default function App() {
     }
 
     const sections = CHAPTERS.map((ch) => document.getElementById(ch.id));
+    const pinnedEl = document.querySelector('.chapter--pinned');
+    const layerSteps = pinnedEl ? pinnedEl.querySelectorAll('.callout-card').length : 0;
     let anchors = [];
+    let lastLayer = -1;
 
     const syncStage = (scrollY, immediate = false) => {
       const vh = window.innerHeight;
@@ -169,6 +192,19 @@ export default function App() {
       const value = stageValueAt(anchors, scrollY + vh / 2 - vh * STAGE_DELAY_VH);
       pending.progress = value / (CHAPTERS.length - 1);
       stage?.setProgress(pending.progress, { immediate });
+      // Implantes (seção presa): a rolagem destrava uma camada por vez, no texto e no 3D
+      if (pinnedEl) {
+        const lp = pinnedProgress(pinnedEl, scrollY);
+        pending.layers = lp;
+        stage?.setLayerProgress(lp, { immediate });
+        pinnedEl.style.setProperty('--pin', lp.toFixed(3));
+        // mesmas faixas do 3D: a camada 1 acende quando a coroa já subiu um pouco, etc.
+        const layer = lp < 0.12 ? 0 : lp < 0.42 ? 1 : lp < 0.7 ? 2 : layerSteps;
+        if (layer !== lastLayer) {
+          lastLayer = layer;
+          pinnedEl.dataset.camada = String(layer);
+        }
+      }
       // Brilho do fundo: bem fraco enquanto o 3D aparece, ganha força a partir do capítulo 5
       const aurora = 0.14 + 0.86 * Math.min(1, Math.max(0, (value - (FIRST_NO_MODEL_INDEX - 1.4)) / 1.2));
       document.documentElement.style.setProperty('--aurora', aurora.toFixed(3));
@@ -179,10 +215,10 @@ export default function App() {
     let firstMeasure = true;
     const measure = () => {
       const vh = window.innerHeight;
-      anchors = sections.map((el) => (el ? sectionAnchor(el) : 0));
+      anchors = sections.map((el) => (el ? sectionAnchor(el) : { s: 0, e: 0 }));
       // No topo da página o 3D já está exatamente na abertura. Sem isso, no celular o
       // modelo dava um pulo no primeiro movimento do scroll.
-      if (anchors.length) anchors[0] = Math.max(anchors[0], vh / 2);
+      if (anchors.length) anchors[0] = { s: anchors[0].s, e: Math.max(anchors[0].e, vh / 2) };
 
       // Celular: o modelo continua na tela até o fim do capítulo e some (esmaecendo)
       // enquanto a seção seguinte, sem 3D, sobe do pé da tela até um pouco acima do meio.
@@ -191,11 +227,11 @@ export default function App() {
         for (let i = 0; i < CHAPTERS.length - 1; i++) {
           const next = sections[i + 1];
           if (!CHAPTERS[i].modelKey || CHAPTERS[i + 1].modelKey || !next) continue;
-          const span = anchors[i + 1] - anchors[i] || 1;
+          const span = anchors[i + 1].s - anchors[i].e || 1;
           const nextTop = next.getBoundingClientRect().top + window.scrollY;
           // referência = scroll + vh/2; topo da seção seguinte a 80% e a 35% da altura da tela
-          const start = (nextTop - 0.3 * vh - anchors[i]) / span;
-          const end = (nextTop + 0.15 * vh - anchors[i]) / span;
+          const start = (nextTop - 0.3 * vh - anchors[i].e) / span;
+          const end = (nextTop + 0.15 * vh - anchors[i].e) / span;
           fades[i] = [Math.max(0, start), Math.min(1, Math.max(end, start + 0.05))];
         }
       }
@@ -222,7 +258,8 @@ export default function App() {
         },
       });
 
-      if (!reduceMotion) {
+      // As entradas rodam sempre: muitos Android ligam "reduzir animações" na economia de bateria
+      {
         // Abertura: o título sobe palavra por palavra e o resto aparece saindo do desfoque.
         // Começa depois do 1º quadro do 3D: preparar a cena trava o navegador por um instante e,
         // com lagSmoothing(0) (necessário para o Lenis), a animação pularia direto para o fim.
@@ -236,12 +273,39 @@ export default function App() {
           paused: true,
           onComplete: () => gsap.ticker.lagSmoothing(0),
         });
+        // Abertura: o nome sai do desfoque letra por letra e um círculo se abre mostrando o site
+        const html = document.documentElement;
+        const curtain = html.classList.contains('intro-on') ? document.querySelector('.intro-curtain') : null;
+        let heroAt = 0;
+        if (curtain) {
+          try {
+            sessionStorage.setItem('sm-abertura', '1');
+          } catch {
+            // navegação privada sem sessionStorage: a abertura só repete
+          }
+          const endCurtain = () => html.classList.remove('intro-on');
+          intro
+            .fromTo(
+              '.intro-letter',
+              { opacity: 0, yPercent: 30, filter: 'blur(16px)' },
+              { opacity: 1, yPercent: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power3.out', stagger: 0.045 },
+              0
+            )
+            .fromTo('.intro-sub', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 0.55)
+            .to('.intro-name, .intro-sub', { scale: 1.12, opacity: 0, filter: 'blur(10px)', duration: 0.8, ease: 'power2.in' }, 1.45)
+            .fromTo(curtain, { '--hole': '0vmax' }, { '--hole': '130vmax', duration: 1.1, ease: 'power3.inOut', onComplete: endCurtain }, 1.5);
+          heroAt = 1.95;
+          // Rolou ou tocou durante a abertura: acelera até o fim em vez de prender a pessoa
+          const hurry = () => intro.timeScale(3.5);
+          window.addEventListener('wheel', hurry, { once: true, passive: true });
+          window.addEventListener('touchstart', hurry, { once: true, passive: true });
+        }
         intro
-          .from('.hero-title .word > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', stagger: 0.06 }, 0)
+          .from('.hero-title .word > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', stagger: 0.06 }, heroAt)
           .from(
             '.hero-reveal',
             { y: 18, opacity: 0, filter: 'blur(8px)', duration: 0.9, ease: 'power3.out', stagger: 0.08, clearProps: 'filter' },
-            0.35
+            heroAt + 0.35
           );
         gsap.ticker.lagSmoothing(250, 33);
         introSafety = setTimeout(() => gsap.ticker.lagSmoothing(0), 3000);   // limite, mesmo em aparelho lento
@@ -266,6 +330,24 @@ export default function App() {
                 start: 'top 88%',
                 toggleActions: 'play none none reverse',
               },
+            }
+          );
+        });
+
+        // Cards das especialidades e das lentes: chegam pelos lados, saindo do desfoque,
+        // presos à rolagem (scrub): rolando para cima eles voltam
+        gsap.utils.toArray('.specialty-card, .chapter:not(.chapter--pinned) .callout-card').forEach((el) => {
+          const pos = Array.prototype.indexOf.call(el.parentElement.children, el);
+          const side = pos % 2 === 0 ? -1 : 1;
+          gsap.fromTo(
+            el,
+            { x: side * 64, opacity: 0, filter: 'blur(10px)' },
+            {
+              x: 0,
+              opacity: 1,
+              filter: 'blur(0px)',
+              ease: 'none',
+              scrollTrigger: { trigger: el, start: 'top 98%', end: 'top 70%', scrub: 0.6 },
             }
           );
         });
@@ -401,7 +483,18 @@ export default function App() {
 
   return (
     <>
+      <div className="intro-curtain" aria-hidden="true">
+        <span className="intro-name">
+          {'Sorri Master'.split('').map((ch, i) => (
+            <span key={i} className="intro-letter">
+              {ch === ' ' ? '\u00a0' : ch}
+            </span>
+          ))}
+        </span>
+        <span className="intro-sub">Odontologia avançada · Lençóis Paulista</span>
+      </div>
       <div className="ambient-wash" aria-hidden="true" />
+      <LiveBackground />
       <div className="aurora" aria-hidden="true">
         <span className="aurora-blob aurora-blob--champagne" />
         <span className="aurora-blob aurora-blob--blue" />
@@ -592,7 +685,9 @@ export default function App() {
           {idx === FIRST_NO_MODEL_INDEX && <TreatmentsMarquee />}
           <section
             id={ch.id}
-            className={`chapter chapter--${ch.layout} ${ch.modelKey ? '' : 'chapter--no-model'}`}
+            className={`chapter chapter--${ch.layout} ${ch.modelKey ? '' : 'chapter--no-model'} ${
+              ch.pinned ? 'chapter--pinned' : ''
+            }`}
           >
             <div className="wrap">
               {ch.layout === 'about' ? (
@@ -643,7 +738,7 @@ export default function App() {
                     {ch.layout === 'hero' && (
                       <HeroExtras chapter={ch} onExplore={() => scrollToChapter('implantes')} />
                     )}
-                    {ch.callouts && <Callouts items={ch.callouts} />}
+                    {ch.callouts && <Callouts items={ch.callouts} pinned={ch.pinned} />}
                     {ch.layout === 'specialties' && (
                       <Specialties items={ch.specialties} onInspect={() => setInspectMode(true)} />
                     )}
@@ -769,17 +864,30 @@ function HeroExtras({ chapter, onExplore }) {
   );
 }
 
-function Callouts({ items }) {
+function Callouts({ items, pinned }) {
   return (
-    <div className="callout-list">
-      {items.map((c) => (
-        <article key={c.tag} className="callout-card glow">
-          <span className="callout-tag">{c.tag}</span>
-          <h3 className="callout-title">{c.title}</h3>
-          <p className="callout-detail">{c.detail}</p>
-        </article>
-      ))}
-    </div>
+    <>
+      {/* Seção presa: contador das camadas que a rolagem já destravou */}
+      {pinned && (
+        <div className="layer-meter" aria-hidden="true">
+          <span className="layer-meter-count">
+            Camada <b className="layer-meter-num" /> de {items.length}
+          </span>
+          <span className="layer-meter-bar">
+            <i />
+          </span>
+        </div>
+      )}
+      <div className="callout-list">
+        {items.map((c) => (
+          <article key={c.tag} className="callout-card glow">
+            <span className="callout-tag">{c.tag}</span>
+            <h3 className="callout-title">{c.title}</h3>
+            <p className="callout-detail">{c.detail}</p>
+          </article>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -1062,25 +1170,110 @@ function TeamSection({ chapter }) {
   );
 }
 
+// COMO FUNCIONA: a seção prende e, rolando para baixo, os 4 passos andam para o lado.
+// Ela prende só o tempo exato de passar os cards; no último, o scroll volta ao normal.
 function StepsSection({ chapter }) {
+  const rootRef = useRef(null);
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
+  const fillRef = useRef(null);
+  const counterRef = useRef(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const section = root?.closest('section');
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!root || !section || !viewport || !track) return undefined;
+
+    const cards = Array.from(track.children);
+    const n = cards.length;
+    let overflow = 0;
+    let absTop = 0;
+    let lastActive = -1;
+    let raf = 0;
+
+    const update = () => {
+      raf = 0;
+      const top = absTop - window.scrollY;
+      const p = overflow > 0 ? Math.max(0, Math.min(1, -top / overflow)) : 0;
+      track.style.transform = `translate3d(${(-p * overflow).toFixed(1)}px, 0, 0)`;
+      // Card em foco fica inteiro; os vizinhos ficam um pouco menores e mais claros
+      const focus = p * (n - 1);
+      cards.forEach((card, i) => card.style.setProperty('--d', Math.min(1, Math.abs(focus - i)).toFixed(3)));
+      if (fillRef.current) fillRef.current.style.transform = `scaleX(${(0.25 + p * 0.75).toFixed(3)})`;
+      const active = Math.round(focus);
+      if (active !== lastActive) {
+        lastActive = active;
+        if (counterRef.current) counterRef.current.textContent = String(active + 1).padStart(2, '0');
+        cards.forEach((card, i) => card.classList.toggle('is-active', i === active));
+      }
+    };
+
+    const measure = () => {
+      // Celular: anda até o último card encostar na margem, como o primeiro.
+      // Computador: até o último card encostar na borda direita.
+      const first = cards[0];
+      const last = cards[n - 1];
+      overflow =
+        window.innerWidth < MOBILE_BREAKPOINT && first && last
+          ? Math.max(0, last.offsetLeft - first.offsetLeft)
+          : Math.max(0, track.scrollWidth - viewport.clientWidth);
+      // Altura = tela presa + exatamente a distância que os cards precisam andar
+      section.style.height = overflow > 0 ? `${root.offsetHeight + overflow}px` : '';
+      absTop = section.getBoundingClientRect().top + window.scrollY;
+      update();
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    ScrollTrigger.addEventListener('refresh', measure);
+    const ro = new ResizeObserver(measure);
+    ro.observe(viewport);
+    document.fonts?.ready?.then(measure);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      ScrollTrigger.removeEventListener('refresh', measure);
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
-    <div className="info-panel steps-panel chapter-animate">
-      <div className="steps-intro">
-        <SectionHeading chapter={chapter} />
+    <div ref={rootRef} className="process-sticky">
+      <div className="process-head chapter-animate">
+        <div className="process-head-copy">
+          <SectionHeading chapter={chapter} />
+        </div>
+        <div className="process-meter" aria-hidden="true">
+          <span className="process-counter">
+            <span ref={counterRef}>01</span>
+            <span className="process-counter-total"> / {String(chapter.steps.length).padStart(2, '0')}</span>
+          </span>
+          <span className="process-bar">
+            <span ref={fillRef} className="process-bar-fill" />
+          </span>
+        </div>
       </div>
-      <ol className="steps-list reveal-group">
-        {chapter.steps.map((step, i) => (
-          <li key={step.title} className="step reveal-item">
-            <span className="step-number" aria-hidden="true">
-              {i + 1}
-            </span>
-            <div>
+
+      <div ref={viewportRef} className="process-viewport">
+        <ol ref={trackRef} className="process-track">
+          {chapter.steps.map((step, i) => (
+            <li key={step.title} className={`process-card glow${i === 0 ? ' is-active' : ''}`}>
+              <div className="process-card-top">
+                <span className="process-num">{String(i + 1).padStart(2, '0')}</span>
+                <span className="process-line" aria-hidden="true" />
+              </div>
               <h3>{step.title}</h3>
               <p>{step.desc}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   );
 }

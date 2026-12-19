@@ -92,10 +92,12 @@ const ALL_CHAPTERS = [
     // No menu do topo, implantes, lentes e próteses viram um item só: "Serviços"
     menuLabel: 'Serviços',
     navGroup: 'servicos',
+    // Seção presa: a rolagem abre o implante camada por camada (coroa, pilar, implante)
+    pinned: true,
     modelKey: 'implante',
     themeBg: '#f2f4f7',
     themeGlow: 'rgba(120, 146, 178, 0.13)',
-    eyebrow: 'Capítulo 02 · Implantes Dentários',
+    eyebrow: 'Implantes Dentários',
     title: 'Estabilidade biológica pensada camada por camada.',
     body: 'Do implante helicoidal em titânio biocompatível ao pilar protético sob medida e à coroa em porcelana translúcida: cada componente se encaixa no mícron para devolver segurança ao mastigar e sorrir.',
     bodyMobile: 'Implante em titânio, pilar sob medida e coroa em porcelana: cada peça encaixada para você voltar a mastigar e sorrir com segurança.',
@@ -118,17 +120,19 @@ const ALL_CHAPTERS = [
       },
     ],
     stage: {
-      cameraPos: [-0.35, 0.2, 6.45],
-      cameraTarget: [-0.75, 0.0, 0],
+      // Câmera mais afastada que nas outras seções: o implante aberto fica bem mais alto
+      cameraPos: [-0.45, 0.15, 8.6],
+      cameraTarget: [-1.35, -0.05, 0],
       fov: 34,
-      modelPos: [1.18, 0.05, 0],
+      modelPos: [1.18, -0.08, 0],
       modelRot: [0.15, 1.45, -0.04],
       explode: 1.0,
+      // Celular: câmera mais longe para o implante aberto (mais alto) caber acima do texto
       mobile: {
-        cameraPos: [0, 0.2, 8.0],
-        cameraTarget: [0, -0.2, 0],
+        cameraPos: [0, 0.2, 12.5],
+        cameraTarget: [0, -0.6, 0],
         fov: 40,
-        modelPos: [0.38, 0.7, 0],
+        modelPos: [0, 0.7, 0],
       },
     },
   },
@@ -142,7 +146,7 @@ const ALL_CHAPTERS = [
     modelKey: 'lentes',
     themeBg: '#faf9f6',
     themeGlow: 'rgba(196, 165, 114, 0.15)',
-    eyebrow: 'Capítulo 03 · Estética & Lentes de Contato',
+    eyebrow: 'Estética & Lentes de Contato',
     title: 'Lentes ultrafinas que respeitam a harmonia do seu rosto.',
     body: 'Lentes de contato dental e clareamento supervisionado projetados com equilíbrio de proporção, translucidez natural e preservação máxima da estrutura dental.',
     bodyMobile: 'Lentes de contato dental e clareamento com proporção, translucidez natural e o máximo de preservação do dente.',
@@ -185,7 +189,7 @@ const ALL_CHAPTERS = [
     modelKey: 'protese',
     themeBg: '#f3efe7',
     themeGlow: 'rgba(182, 145, 88, 0.16)',
-    eyebrow: 'Capítulo 04 · Próteses, Ortodontia & Prevenção',
+    eyebrow: 'Próteses, Ortodontia & Prevenção',
     title: 'Reabilitação oral completa sob o mesmo padrão clínico.',
     body: 'Reunimos próteses personalizadas, ortodontia, endodontia e prevenção em um atendimento pontual e acolhedor, com o mesmo cuidado em cada etapa.',
     bodyMobile: 'Próteses, ortodontia, canal e prevenção no mesmo lugar, com o mesmo cuidado.',
@@ -220,7 +224,7 @@ const ALL_CHAPTERS = [
     modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f5f2ec',
     themeGlow: 'rgba(182, 145, 88, 0.13)',
-    eyebrow: 'Capítulo 05 · Quem somos',
+    eyebrow: 'Quem somos',
     title: 'Cuidado próximo, com padrão de odontologia avançada.',
     body: 'A Sorri Master fica no Centro de Lençóis Paulista. Implantes, lentes de contato dental, próteses, ortodontia, canal e prevenção são feitos no mesmo lugar, por uma equipe de dentistas, com planejamento antes de cada etapa.',
     align: 'center',
@@ -262,7 +266,7 @@ const ALL_CHAPTERS = [
     modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f5f2ec',
     themeGlow: 'rgba(182, 145, 88, 0.13)',
-    eyebrow: 'Capítulo 06 · Profissionais',
+    eyebrow: 'Profissionais',
     title: 'Quem cuida do seu sorriso.',
     body: 'Conheça os dentistas da Sorri Master e chame no WhatsApp quem você quer que cuide do seu caso.',
     align: 'center',
@@ -290,7 +294,7 @@ const ALL_CHAPTERS = [
     modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f2f3f5',
     themeGlow: 'rgba(120, 146, 178, 0.11)',
-    eyebrow: 'Capítulo 06 · Como funciona',
+    eyebrow: 'Como funciona',
     title: 'Como é a sua primeira consulta.',
     body: 'Do primeiro contato ao fim do tratamento, você sabe qual é o próximo passo.',
     align: 'center',
@@ -336,7 +340,7 @@ const ALL_CHAPTERS = [
     modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f8f7f3',
     themeGlow: 'rgba(196, 165, 114, 0.12)',
-    eyebrow: 'Capítulo 07 · Dúvidas frequentes',
+    eyebrow: 'Dúvidas frequentes',
     title: 'Perguntas que mais ouvimos.',
     body: 'Não achou a sua? Pergunte pelo WhatsApp.',
     align: 'center',
@@ -389,7 +393,7 @@ const ALL_CHAPTERS = [
     modelKey: null, // sem modelo 3D nesta seção
     themeBg: '#f6f4ef',
     themeGlow: 'rgba(182, 145, 88, 0.12)',
-    eyebrow: 'Capítulo 08 · Avaliação em Lençóis Paulista',
+    eyebrow: 'Avaliação em Lençóis Paulista',
     title: 'Agende sua avaliação na Sorri Master.',
     body: 'Fale diretamente com nossa equipe no WhatsApp para marcar sua avaliação no Centro de Lençóis Paulista e receber um plano transparente para o seu caso.',
     align: 'center',
@@ -411,10 +415,10 @@ const ALL_CHAPTERS = [
 ];
 
 /**
- * Capítulos que aparecem no site. Os números ("01", "Capítulo 06 · ...") seguem a ordem real,
+ * Capítulos que aparecem no site. O número ("01") do menu lateral segue a ordem real,
  * então esconder uma aba (hidden) não deixa buraco na contagem.
  */
 export const CHAPTERS = ALL_CHAPTERS.filter((ch) => !ch.hidden).map((ch, i) => {
   const index = String(i + 1).padStart(2, '0');
-  return { ...ch, index, eyebrow: ch.eyebrow.replace(/^Capítulo \d+/, `Capítulo ${index}`) };
+  return { ...ch, index };
 });
