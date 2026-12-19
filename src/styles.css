@@ -1439,17 +1439,17 @@ html.is-inspecting body {
 }
 
 .pro-name {
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 600;
-  line-height: 1.15;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
   color: var(--ink);
 }
 
 .pro-role {
-  margin-top: 6px;
-  font-size: 0.9rem;
-  line-height: 1.45;
+  margin-top: 2px;
+  font-size: 1rem;
+  line-height: 1.4;
   color: var(--ink-soft);
 }
 
