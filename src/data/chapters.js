@@ -120,17 +120,16 @@ const ALL_CHAPTERS = [
       },
     ],
     stage: {
-      // Câmera mais afastada que nas outras seções: o implante aberto fica bem mais alto
-      cameraPos: [-0.45, 0.15, 8.6],
-      cameraTarget: [-1.35, -0.05, 0],
+      cameraPos: [-0.35, 0.2, 6.45],
+      cameraTarget: [-0.75, 0.0, 0],
       fov: 34,
-      modelPos: [1.18, -0.08, 0],
+      modelPos: [1.18, 0.05, 0],
       modelRot: [0.15, 1.45, -0.04],
-      explode: 1.0,
-      // Celular: câmera mais longe para o implante aberto (mais alto) caber acima do texto
+      explode: 0,
+      // Celular: câmera um pouco mais longe para o implante caber acima do texto
       mobile: {
-        cameraPos: [0, 0.2, 12.5],
-        cameraTarget: [0, -0.6, 0],
+        cameraPos: [0, 0.2, 9.5],
+        cameraTarget: [0, -0.45, 0],
         fov: 40,
         modelPos: [0, 0.7, 0],
       },

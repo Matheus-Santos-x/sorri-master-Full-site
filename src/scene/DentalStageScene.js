@@ -519,7 +519,6 @@ export class DentalStageScene {
     // Implantes: 0 → 1 enquanto a seção presa é rolada; cada camada se solta numa parte do caminho
     this.targetLayers = 0;
     this.currentLayers = 0;
-    this.implantParts = null;
     this.pointer = { x: 0, y: 0, smoothX: 0, smoothY: 0 };
     // Movimento "vivo": velocidade da rolagem e do modelo na horizontal, para inclinar nas curvas
     this.motion = { lastProgress: 0, vel: 0, lastX: null, vx: 0 };
@@ -715,10 +714,6 @@ export class DentalStageScene {
     });
 
     slot.custom.add(modelScene);
-    if (slotKey === 'implante') {
-      // As peças usam os mesmos dados da malha original (nada é copiado nem descartado)
-      this.implantParts = this.splitImplantModel(slot);
-    }
     slot.custom.visible = true;
     slot.proc.visible = false;
     slot.hasGLB = true;
@@ -745,57 +740,6 @@ export class DentalStageScene {
   setLayerProgress(value, { immediate = false } = {}) {
     this.targetLayers = clamp01(value);
     if (immediate) this.currentLayers = this.targetLayers;
-  }
-
-  /**
-   * O implante.glb é uma malha só. Para abrir as camadas de verdade, os triângulos são separados
-   * pela altura em três peças (implante · pilar · coroa), nas emendas do próprio modelo.
-   * Cada peça vira um grupo que pode subir ou descer sem mexer nas outras.
-   */
-  splitImplantModel(slot) {
-    const CUTS = [0.12, 0.5]; // alturas das emendas no espaço do modelo normalizado (de -1,45 a 1,45)
-    let mesh = null;
-    slot.custom.traverse((o) => {
-      if (o.isMesh && !mesh) mesh = o;
-    });
-    if (!mesh || !mesh.geometry.index) return null;
-    slot.custom.updateMatrixWorld(true);
-    const local = mesh.matrixWorld.clone().premultiply(slot.custom.matrixWorld.clone().invert());
-    const geo = mesh.geometry;
-    const pos = geo.attributes.position;
-    const index = geo.index.array;
-    const yOf = new Float32Array(pos.count);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) yOf[i] = v.fromBufferAttribute(pos, i).applyMatrix4(local).y;
-    const buckets = [[], [], []];
-    for (let t = 0; t < index.length; t += 3) {
-      const a = index[t];
-      const b = index[t + 1];
-      const c = index[t + 2];
-      const y = (yOf[a] + yOf[b] + yOf[c]) / 3;
-      const k = y < CUTS[0] ? 0 : y < CUTS[1] ? 1 : 2;
-      buckets[k].push(a, b, c);
-    }
-    if (buckets.some((list) => list.length === 0)) return null;
-    // A parte de baixo da coroa e a de cima do implante ficam à mostra quando abrem: os dois lados aparecem
-    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-    material.side = THREE.DoubleSide;
-    const parts = buckets.map((list) => {
-      const g = new THREE.BufferGeometry();
-      Object.entries(geo.attributes).forEach(([name, attr]) => g.setAttribute(name, attr));
-      g.setIndex(list);
-      g.computeBoundingSphere();
-      const part = new THREE.Mesh(g, material);
-      part.matrixAutoUpdate = false;
-      part.matrix.copy(local);
-      part.castShadow = mesh.castShadow;
-      const holder = new THREE.Group();
-      holder.add(part);
-      return holder;
-    });
-    while (slot.custom.children.length) slot.custom.remove(slot.custom.children[0]);
-    parts.forEach((h) => slot.custom.add(h));
-    return { screw: parts[0], abutment: parts[1], crown: parts[2] };
   }
 
   setProgress(progress, { immediate = false } = {}) {
@@ -1078,31 +1022,12 @@ export class DentalStageScene {
       }
     });
 
-    // Implantes: cada camada se solta numa parte da seção presa
-    // (0,08–0,34 coroa sobe · 0,38–0,62 pilar gira em destaque · 0,66–0,92 implante desce)
+    // Implantes: o modelo fica inteiro e gira devagar enquanto a seção presa destrava as camadas do texto
     this.currentLayers = lerp(this.currentLayers, this.targetLayers, 1 - Math.exp(-6 * dt));
-    const lp = this.currentLayers;
-    const eCrown = smoothstep(clamp01((lp - 0.08) / 0.26));
-    const eAbut = smoothstep(clamp01((lp - 0.38) / 0.24));
-    const eScrew = smoothstep(clamp01((lp - 0.66) / 0.26));
+    const turn = smoothstep(this.currentLayers) * 1.1;
     const imp = this.proceduralRefs.implante;
-    imp.crownGroup.position.y = 0.88 + 0.6 * eCrown;
-    imp.crownGroup.rotation.y = eCrown * 0.25;
-    imp.abutmentGroup.position.y = 0.06 + 0.06 * Math.sin(Math.PI * eAbut);
-    imp.abutmentGroup.rotation.y = eAbut * Math.PI * 0.5;
-    imp.implantGroup.position.y = -0.82 - 0.6 * eScrew;
-    imp.implantGroup.rotation.y = -eScrew * 0.35;
-    if (this.implantParts) {
-      const { crown, abutment, screw } = this.implantParts;
-      const gap = isMobileViewport() ? 0.82 : 1; // no celular as peças se afastam um pouco menos
-      crown.position.y = 0.5 * gap * eCrown;
-      crown.rotation.y = eCrown * 0.35;
-      abutment.position.y = 0.06 * Math.sin(Math.PI * eAbut);
-      abutment.position.z = 0.12 * eAbut;
-      abutment.rotation.y = eAbut * Math.PI * 0.5;
-      screw.position.y = -0.48 * gap * eScrew;
-      screw.rotation.y = -eScrew * 0.4;
-    }
+    imp.root.rotation.y = turn;
+    this.slots.implante.custom.rotation.y = turn;
     imp.halo.rotation.z = elapsed * 0.12;
 
     // Gentle living breathing motion on Veneers
