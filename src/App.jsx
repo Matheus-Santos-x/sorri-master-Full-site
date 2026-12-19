@@ -1114,16 +1114,6 @@ function TeamSection({ chapter }) {
               {person.role && <p className="pro-role">{person.role}</p>}
               {person.cro && <p className="pro-cro">{person.cro}</p>}
             </div>
-            <a
-              className="pro-cta"
-              href={buildWhatsappUrl(`Olá! Gostaria de agendar uma avaliação com ${person.name} na Sorri Master.`)}
-              target="_blank"
-              rel="noopener noreferrer"
-              draggable={false}
-            >
-              <MessageCircle size={15} />
-              <span>Agendar pelo WhatsApp</span>
-            </a>
           </li>
         ))}
       </ul>
@@ -1133,6 +1123,19 @@ function TeamSection({ chapter }) {
           <span ref={barRef} className="team-progress-bar" />
         </div>
       )}
+
+      {/* Um botão só para a equipe toda (no lugar de um em cada card) */}
+      <div className="team-cta-row">
+        <a
+          className="btn btn-primary"
+          href={buildWhatsappUrl('Olá! Gostaria de agendar uma consulta com um dos dentistas da Sorri Master.')}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={16} />
+          <span>Agendar consulta pelo WhatsApp</span>
+        </a>
+      </div>
     </div>
   );
 }

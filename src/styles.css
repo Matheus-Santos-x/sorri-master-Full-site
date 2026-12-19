@@ -2884,3 +2884,51 @@ html.intro-on .intro-curtain {
 .about-panel:not(:has(.about-media)) .chapter-title {
   max-width: 18ch;
 }
+
+/* Profissionais: um botão só embaixo dos cards */
+.team-cta-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+  pointer-events: auto;
+}
+
+/* ============ Espaço entre as seções sem 3D: mais próximas, sem amontoar ============
+   Antes cada uma ocupava no mínimo uma tela inteira e sobrava muito branco entre o fim de uma e o começo da outra. */
+.chapter--no-model:not(.chapter--steps) {
+  min-height: 0;
+  padding: 96px 0 40px;
+}
+
+/* Como funciona: a parte vazia de baixo da tela presa não empurra a seção seguinte */
+.chapter--steps {
+  margin-bottom: -12vh;
+}
+
+.process-sticky {
+  padding: 96px 0 48px;
+}
+
+@media (max-width: 959px) {
+  .chapter--no-model:not(.chapter--steps) {
+    padding: calc(76px + env(safe-area-inset-top)) 0 28px;
+  }
+
+  .chapter--steps {
+    margin-bottom: -10vh;
+    margin-bottom: -10svh;
+  }
+
+  .process-sticky {
+    padding: calc(80px + env(safe-area-inset-top)) 0 calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .team-cta-row {
+    margin-top: 22px;
+  }
+
+  .team-cta-row .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
