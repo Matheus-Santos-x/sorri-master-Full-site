@@ -2805,7 +2805,6 @@ html.js-anim .hero-reveal {
 }
 
 /* Os cards que chegam pelos lados são movidos pelo GSAP: sem transição no transform para não atrasar */
-.specialty-card,
 .chapter:not(.chapter--pinned) .callout-card {
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }

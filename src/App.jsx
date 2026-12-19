@@ -334,9 +334,9 @@ export default function App() {
           );
         });
 
-        // Cards das especialidades e das lentes: chegam pelos lados, saindo do desfoque,
+        // Cards das lentes: chegam pelos lados, saindo do desfoque,
         // presos à rolagem (scrub): rolando para cima eles voltam
-        gsap.utils.toArray('.specialty-card, .chapter:not(.chapter--pinned) .callout-card').forEach((el) => {
+        gsap.utils.toArray('.chapter:not(.chapter--pinned) .callout-card').forEach((el) => {
           const pos = Array.prototype.indexOf.call(el.parentElement.children, el);
           const side = pos % 2 === 0 ? -1 : 1;
           gsap.fromTo(
